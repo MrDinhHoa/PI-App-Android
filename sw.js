@@ -1,21 +1,26 @@
-const CACHE_NAME = 'behocvui-v12';
+const CACHE_NAME = 'behocvui-v14';
 
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './css/style.css',
+  './js/profiles.js',
   './js/audio.js',
   './js/wallet.js',
   './js/parent.js',
   './js/app.js',
+  './js/stickers.js',
   './js/phonics-data.js',
+  './js/book.js',
+  './js/strokes-data.js',
   './js/phonics.js',
   './js/lessons-data.js',
   './js/lessons.js',
   './js/minigame.js',
   './js/minigame-more.js',
   './js/minigame-extra.js',
+  './js/daily.js',
   './js/math-lab.js',
   './js/spell-lab.js',
   './js/blend-lab.js',

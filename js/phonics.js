@@ -18,11 +18,17 @@
   const allLetters = [...D.alphabet.vowel, ...D.alphabet.consonant, ...D.alphabet.digraph];
   const findLetter = l => allLetters.find(x => x.letter === l);
 
-  // Phoneme part for speakSequence (uses recorded clip "am-<slug>" if available)
-  const phonemePart = (item, forBlend) => ({
-    text: forBlend && item.blend ? item.blend : item.sound,
-    clip: `am-${slug(item.letter)}${forBlend && item.blend ? '-ghep' : ''}`
-  });
+  // Phoneme part for speakSequence (uses recorded clip "am-<slug>" if available).
+  // book.js có thể đổi cách đọc theo sách của bé (item._rec = cách đọc gốc đã thu âm):
+  // chỉ dùng file thu âm khi chữ cần đọc trùng với nội dung đã thu, ngược lại để giọng đọc tự đọc.
+  const phonemePart = (item, forBlend) => {
+    const text = forBlend && item.blend ? item.blend : item.sound;
+    const rec = item._rec || { sound: item.sound, blend: item.blend };
+    const base = `am-${slug(item.letter)}`;
+    if (rec.blend && text === rec.blend) return { text, clip: `${base}-ghep` };
+    if (text === rec.sound) return { text, clip: base };
+    return { text };
+  };
   const tonePart = tone => ({ text: tone.name, clip: `thanh-${tone.key}` });
 
   function bounceClass(el, cls, ms = 650) {

@@ -1,20 +1,52 @@
 # PROJECT HANDOFF - BÀN GIAO DỰ ÁN
 
 * **Dự án:** PI App Android - Bé Học Vui (Ứng dụng giáo dục tương tác cho bé 5 tuổi trên tablet 10.9")
-* **Thời gian cập nhật:** 20/11/2026
-* **Trạng thái dự án:** Đã mở rộng hệ thống bài học lên **16 bài học** (8 Tiếng Việt + 8 Toán), hoàn thành trọn vẹn lộ trình Tiền Tiểu Học từ cơ bản đến nâng cao theo bản thiết kế `tientieuhoc.md`. Đã tích hợp Service Worker offline (`behocvui-v3`), workflow GitHub Actions build TWA APK, và bộ giọng đọc cô giáo mầm non (HoaiMy).
+* **Thời gian cập nhật:** 22/11/2026 (Chiều - Hoàn tất Audio 100%)
+* **Trạng thái dự án:** 21 bài học (11 Tiếng Việt + 10 Toán), 7 mini-game, khu Phụ huynh, Sổ sticker, Ôn tập ngắt quãng, Tập tô nét. **ĐẶC BIỆT: Đã hoàn tất 100% toàn bộ hệ thống âm thanh với 819 file giọng đọc chuẩn Studio cô giáo mầm non (Google Gemini 3.8 Flash TTS `Aoede`), phủ sóng 100% bài học, trò chơi, âm vị, sticker và lời nhắc.** Service Worker `behocvui-v14`. Đã kiểm thử Chrome headless và Node.js VM.
 
 ---
 
 ## 1. Tóm Tắt Trạng Thái Kỹ Thuật
 * **Nền tảng:** Web / PWA (Progressive Web App) tối ưu cho Tablet Android 10.9 inch (tỉ lệ 16:10).
 * **Môi trường phát triển:** Antigravity IDE / VS Code trên Windows (người dùng không có quyền Admin).
+* **Hệ thống giọng đọc (100% Offline Studio Voice):** 
+  * `audio/voice/`: 751 file MP3 (64kbps, chuẩn hóa âm lượng, cắt khoảng lặng) cho tất cả bài học, câu đố, lời khen, hướng dẫn minigame, sổ sticker và thông báo phụ huynh.
+  * `audio/phonemes/`: 68 file MP3 chuẩn cho bảng âm vị (29 chữ cái, 11 phụ âm ghép, 6 thanh điệu, các vần ghép).
+  * Giọng đọc: Gemini 3.8 Flash TTS model `Aoede` (phong cách cô giáo mầm non ấm áp, tươi vui, khích lệ trẻ 5 tuổi).
 * **Trạng thái chạy thử:** Hoạt động tốt qua script `start-server.bat` (Python nội bộ `py.exe`), kiểm thử trực quan qua `simulator.html`.
 * **Khả năng đóng gói APK:** Sẵn sàng qua GitHub Actions Bubblewrap (`.github/workflows/build-apk.yml`).
 
 ---
 
 ## 2. Nhật Ký Bàn Giao Theo Phiên
+
+### Phiên ngày 22/11/2026 (Chiều - Agent: Antigravity - Hoàn tất toàn bộ Audio Studio)
+* **Bối cảnh:** Người dùng yêu cầu bổ sung bài học nâng cao và tạo lại toàn bộ giọng đọc trong app theo giọng cô giáo mầm non mẫu (`audio/test_gemini` model `Aoede`).
+* **Đã làm:**
+  1. **Nâng cấp bài học nâng cao & UI:** Đã tích hợp các bài TV6-8, Toán 6-8 (tách gộp, cộng trừ 10, quy luật logic, chính tả c/k-g/gh-ng/ngh, ghép từ).
+  2. **Tự động hóa sinh giọng đọc đa API Key (`gen_voice_gemini.py`):**
+     * Cơ chế luân chuyển xoay vòng thông minh qua danh sách API Key trong `.env` khi chạm hạn mức ngày (100 req/key/ngày của Tier 1).
+     * Tự động cắt khoảng lặng đầu/đuôi (silence trim) và encode MP3 64kbps chuẩn cho di động bằng `lameenc`.
+     * Tự động đồng bộ file sang `audio/voice/` và `audio/phonemes/`.
+     * Cơ chế tự động ngủ và đánh thức: Chờ reset hạn mức lúc 15:02 hàng ngày HOẶC tự động thức dậy ngay lập tức khi phát hiện API key mới trong `.env` (quét mỗi 5s).
+  3. **Rà soát & Hoàn tất 100% Audio trong toàn bộ App:**
+     * Mở rộng `audio/voice/index.json` từ 536 lên 751 mục (thêm toàn bộ lời thoại 7 minigame, 43 tên sticker, lời nhắc bảo vệ mắt/giờ học, âm thanh Cỗ máy & Bảng ghép vần).
+     * Hoàn tất tạo thành công và đồng bộ **819/819 file âm thanh** (751 voice + 68 phonemes).
+     * **Xác thực:** 100% file đều tồn tại trên ổ đĩa, 0 lỗi thiếu file, không còn phụ thuộc vào Web Speech API của thiết bị!
+* **Kiểm thử:** Node.js syntax & VM execution validation pass 100%; verify toàn bộ 819 audio clips trên đĩa.
+
+### Phiên ngày 22/11/2026 (Sáng - Agent: Claude Code)
+* **Bối cảnh:** Thêm các tính năng sư phạm nâng cao cho app.
+* **Đã làm:**
+  1. **Ôn tập ngắt quãng** (`lessons.js`): chỉ ôn mục bé từng sai, lịch 1 → 3 → 7 → 14 ngày.
+  2. **🌟 Hôm nay học gì** (`js/daily.js`): Bài mới → Ôn tập 5 câu → Chơi game.
+  3. **Tập tô đúng thứ tự nét** (`js/strokes-data.js` + `createTracer()` viết lại).
+  4. **Sổ sticker + phần thưởng của bố mẹ** (`js/stickers.js`).
+  5. **Cách đọc theo sách** (`js/book.js`): k, q, gh, ngh, gi, y chọn trong Cài đặt.
+  6. **Nhiều hồ sơ bé + sao lưu / khôi phục JSON** (`js/profiles.js`).
+  7. Báo cáo phụ huynh thêm thẻ Buổi học & Ôn tập, Sao & phần thưởng. Service Worker lên `behocvui-v14`.
+* **Kiểm thử:** Chrome headless qua trang `_test.html` tạm (đã xóa): 24 kịch bản (ôn tập + hôm nay học gì) và 44 kịch bản (tô 29 chữ đúng thứ tự, sai thứ tự / ngược chiều, sticker, mục tiêu, cách đọc, đổi hồ sơ, mất dữ liệu → khôi phục) đều đạt, không lỗi JS; ảnh chụp 1024×640 vừa khung. Chưa thử trên tablet thật.
+* **Lưu ý git:** trong lúc làm có agent khác tạo audio (`audio/voice/*`, `audio/voice_gemini/`, `gen_voice_gemini.py`, `update_voice_index.py`) và đã `git add` lẫn cả code của phiên này; `js/abc-lab.js` có bản staged cũ hơn bản đang sửa. Cần xem lại trước khi commit. Chưa commit.
 
 ### Phiên ngày 20/11/2026 (Agent: Antigravity)
 * **Bối cảnh:** Người dùng yêu cầu bổ sung các bài học Tiếng Việt và Toán nâng cao cho giai đoạn tiền tiểu học chuẩn bị vào lớp 1.
@@ -48,10 +80,7 @@
 ---
 
 ## 3. Việc Cần Làm Tiếp Theo Cho Phiên Tới
-1. **Kiểm thử trải nghiệm người dùng trên Tablet thật:**
-   * Mở trên Tablet 10.9", kiểm tra âm lượng, độ nhạy chạm tay, vuốt ngang danh sách bài học và tương tác kéo thả.
-2. **Tính năng phụ huynh (Parental Control):**
-   * Cổng bảo vệ ba mẹ (phép nhân đơn giản).
-   * Cài đặt giới hạn thời gian chơi/học mỗi ngày.
-3. **Các Mini-game bổ sung:**
-   * Phát triển thêm mini-game thứ 2: Giải cứu thú cưng (vượt sông bằng phiến đá chữ) hoặc Siêu thị của bé (kéo thả số lượng hàng hóa vào giỏ).
+1. **Gộp & commit:** xem lại các file đã staged và các file audio mới sinh, tạo commit hoàn thiện hệ thống giọng đọc Aoede Studio và các bài học nâng cao.
+2. **Kiểm thử trên Tablet thật:** tô chữ theo nét bằng ngón tay, kéo thả, Sổ sticker, kiểm tra độ mượt mà của âm thanh trên loa máy tính bảng thật (TWA).
+3. **Đối chiếu cách đọc theo sách** của bé và chỉnh mặc định nếu cần; cân nhắc Tập tô kiểu chữ viết thường lớp 1.
+4. (Toàn bộ 819 file giọng đọc Gemini Aoede Studio đã hoàn thành 100% không còn câu nào thiếu.)

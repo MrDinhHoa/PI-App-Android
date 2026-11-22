@@ -59,6 +59,74 @@
     const i = list.indexOf(lesson);
     return i === 0 || !!progress[list[i - 1].id];
   }
+  const lessonById = id => L.lessons.find(l => l.id === id);
+  const isReviewId = id => id.startsWith('review');
+
+  // ==================== ÔN TẬP NGẮT QUÃNG (spaced repetition) ====================
+  // Chỉ theo dõi mục bé từng làm sai: "<id bài>|<chữ / vần / số của câu>" (chi tiết rỗng = cả bài).
+  // Sai -> ôn lại ngày mai. Đến hạn mà làm đúng ngay lần đầu -> giãn ra 3, 7, 14 ngày;
+  // đúng ở mốc 14 ngày -> coi là đã thuộc, bỏ khỏi hàng đợi.
+  const SRS_KEY = 'beHocVui.review.v1';
+  const SRS_DAYS = [1, 3, 7, 14];
+  const pad2 = n => String(n).padStart(2, '0');
+  function dayKey(offset = 0) {
+    const d = new Date();
+    d.setDate(d.getDate() + offset);
+    return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+  }
+  let srs = {};
+  try { srs = JSON.parse(localStorage.getItem(SRS_KEY)) || {}; } catch (e) { srs = {}; }
+  const saveSrs = () => { try { localStorage.setItem(SRS_KEY, JSON.stringify(srs)); } catch (e) { /* ignore */ } };
+
+  function srsRecord(lessonId, ex, ok) {
+    if (!lessonId || isReviewId(lessonId) || !lessonById(lessonId)) return;
+    const detail = exDetail(ex);
+    const key = `${lessonId}|${detail}`;
+    const item = srs[key];
+    if (!ok) {
+      srs[key] = { lesson: lessonId, detail, box: 0, due: dayKey(1) };
+    } else {
+      if (!item || item.due > dayKey()) return; // chưa đến hạn thì không tính
+      if (item.box >= SRS_DAYS.length - 1) delete srs[key];
+      else {
+        item.box++;
+        item.due = dayKey(SRS_DAYS[item.box]);
+      }
+    }
+    saveSrs();
+  }
+
+  // trackKey rỗng = cả hai track
+  function dueItems(trackKey) {
+    const today = dayKey();
+    return Object.values(srs)
+      .filter(it => {
+        const l = lessonById(it.lesson);
+        return l && BUILD[l.id] && it.due <= today && (!trackKey || l.track === trackKey);
+      })
+      .sort((a, b) => a.box - b.box || (a.due < b.due ? -1 : 1));
+  }
+
+  // Tạo một câu đúng mục cần ôn: sinh bài vài lần rồi chọn câu có cùng chữ / vần / số
+  function exerciseFor(item) {
+    for (let i = 0; i < 25; i++) {
+      const list = BUILD[item.lesson]();
+      const hit = item.detail ? list.find(ex => exDetail(ex) === item.detail) : pick(list);
+      if (hit) {
+        hit._src = item.lesson;
+        return hit;
+      }
+    }
+    return null;
+  }
+
+  const doneLessons = trackKey => L.lessons.filter(l => progress[l.id] && BUILD[l.id] && (!trackKey || l.track === trackKey));
+
+  function reviewSummary() {
+    const due = dueItems();
+    const label = it => it.detail || (lessonById(it.lesson) || {}).title || it.lesson;
+    return { tracked: Object.keys(srs).length, due: due.length, dueLabels: due.map(label) };
+  }
 
   // ==================== EXERCISE BUILDERS ====================
   const CONFUSABLE = [
@@ -259,16 +327,35 @@
     }
   });
 
-  // Ôn tập: trộn 5 câu từ các bài đã học xong trong một track
+  // Ôn tập 5 câu: ưu tiên mục đến hạn ôn (bé từng sai), còn chỗ thì lấy câu ngẫu nhiên
+  // từ bài đã học, bài ít sao được chọn nhiều hơn. trackKey rỗng = cả hai track (buổi học hôm nay).
   const REVIEW_SIZE = 5;
   function reviewLesson(trackKey) {
-    const id = `review-${trackKey}`;
+    const id = `review-${trackKey || 'all'}`;
     BUILD[id] = () => {
-      const done = trackLessons(trackKey).filter(l => progress[l.id] && BUILD[l.id]);
-      return Array.from({ length: REVIEW_SIZE }, () => pick(BUILD[pick(done).id]()));
+      const out = [];
+      for (const it of dueItems(trackKey)) {
+        if (out.length >= REVIEW_SIZE) break;
+        const ex = exerciseFor(it);
+        if (ex) out.push(ex);
+      }
+      const done = doneLessons(trackKey);
+      const weighted = done.flatMap(l => Array(4 - progress[l.id].stars).fill(l));
+      while (out.length < REVIEW_SIZE && weighted.length) {
+        const l = pick(weighted);
+        const ex = pick(BUILD[l.id]());
+        ex._src = l.id;
+        out.push(ex);
+      }
+      return shuffle(out);
     };
-    return { id, track: trackKey, icon: '🔁', title: 'Ôn tập', intro: 'Ôn tập! Mình cùng ôn lại các bài con đã học nhé!' };
+    const intro = dueItems(trackKey).length
+      ? 'Ôn tập! Mình cùng ôn lại những chỗ con hay nhầm nhé!'
+      : 'Ôn tập! Mình cùng ôn lại các bài con đã học nhé!';
+    return { id, track: trackKey || 'all', icon: '🔁', title: 'Ôn tập', intro };
   }
+  // Có đủ câu để mở Ôn tập không
+  const canReview = trackKey => dueItems(trackKey).length > 0 || doneLessons(trackKey).length > 0;
 
   // ==================== DOM ====================
   const section = document.getElementById('sec-lessons');
@@ -295,6 +382,7 @@
   }
 
   function renderMap() {
+    if (window.dailyPlan) window.dailyPlan.render();
     tracksEl.innerHTML = '';
     TRACKS.forEach(track => {
       const row = el('div', `ls-track ls-track-${track.key}`);
@@ -304,8 +392,13 @@
       const starSum = list.reduce((sum, l) => sum + (progress[l.id] ? progress[l.id].stars : 0), 0);
       label.appendChild(el('span', 'ls-track-stars', `⭐ ${starSum}/${list.length * 3}`));
       const doneCount = list.filter(l => progress[l.id]).length;
-      if (doneCount >= 2) {
+      const due = dueItems(track.key).length;
+      if (doneCount >= 2 || due > 0) {
         const review = el('button', 'ls-review-btn', '🔁 Ôn tập');
+        if (due) {
+          review.appendChild(el('span', 'ls-review-due', String(due)));
+          review.title = `${due} chỗ bé hay nhầm cần ôn hôm nay`;
+        }
         review.addEventListener('click', () => { audio().playPop(); startLesson(reviewLesson(track.key)); });
         label.appendChild(review);
       }
@@ -442,11 +535,23 @@
     const lesson = player.lesson.id.startsWith('review') ? 'Ôn tập' : player.lesson.title;
     window.parentLog.answer(`Bài học: ${lesson}`, ok, exDetail(ex));
   }
+  // Ghi vào hàng đợi ôn tập: sai -> hẹn ôn; đúng ngay lần đầu -> giãn lịch ôn
+  function recordReview(ok) {
+    const ex = player.exercises[player.idx];
+    if (!ex || !player.lesson) return;
+    if (ok && ex._missed) return;
+    if (!ok) {
+      if (ex._missed) return;
+      ex._missed = true;
+    }
+    srsRecord(ex._src || player.lesson.id, ex, ok);
+  }
 
   async function correct(target, extraParts = []) {
     if (player.solved) return;
     player.solved = true;
     logAnswer(true);
+    recordReview(true);
     const token = player.token;
     if (target) target.classList.add('right');
     audio().playCelebration();
@@ -468,6 +573,7 @@
     if (player.solved) return;
     player.mistakes++;
     logAnswer(false);
+    recordReview(false);
     audio().playBoing();
     if (target) bounce(target, 'anim-shake');
     audio().speakSequence(hintParts || ['Chưa đúng rồi, con thử lại cùng cô nhé!'], { gap: 180, rate: 0.85 });
@@ -505,11 +611,16 @@
     box.appendChild(el('div', 'ls-finish-key', getKey ? '+1 🔑 Chìa khóa mở trò chơi!' : noKeyText));
 
     const actions = el('div', 'ls-finish-actions');
-    const btnPlay = el('button', 'action-btn big play', '🎈 Chơi Bắn Bóng');
+    // Buổi học hôm nay: nếu còn bước tiếp theo thì nút đầu dẫn tới bước đó
+    const next = window.dailyPlan ? window.dailyPlan.lessonFinished(lesson.id) : null;
+    const btnPlay = next
+      ? el('button', 'action-btn big play ls-daily-next', `🌟 Tiếp: ${next.label}`)
+      : el('button', 'action-btn big play', '🎈 Chơi Bắn Bóng');
     btnPlay.addEventListener('click', () => {
       audio().playPop();
       exitLesson();
-      window.goToTab('games');
+      if (next) next.run();
+      else window.goToTab('games');
     });
     const btnMap = el('button', 'action-btn big', '🗺️ Chọn bài khác');
     btnMap.addEventListener('click', () => { audio().playPop(); exitLesson(); });
@@ -1266,9 +1377,17 @@
       return;
     }
     renderMap();
+    if (window.dailyPlan && window.dailyPlan.celebrate()) return;
     audio().speak('Chào con! Con chọn bài học cùng cô nhé!');
   }
 
+  // Bài nên học tiếp của một track (bài mở khóa đầu tiên chưa học), null nếu đã học hết
+  const nextLesson = trackKey => trackLessons(trackKey).find(l => isUnlocked(l) && !progress[l.id]) || null;
+
   renderMap();
-  window.lessons = { enter, BUILD, player };
+  window.lessons = {
+    enter, BUILD, player,
+    startLesson, reviewLesson, canReview, renderMap, reviewSummary, nextLesson,
+    lessonById, trackLessons, getProgress: () => progress, TRACKS
+  };
 })();

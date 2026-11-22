@@ -429,6 +429,7 @@
       ? `🏅 Kỷ lục mới: ${score} ${unit}!`
       : `🏅 Kỷ lục: ${Math.max(best, score)} ${unit}`;
     showView('result');
+    window.dispatchEvent(new CustomEvent('behocvui:game-finished')); // daily.js: bước "Chơi game"
     audio().playCelebration();
     if (window.spawnConfetti) window.spawnConfetti();
     audio().speakSequence([

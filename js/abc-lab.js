@@ -114,161 +114,339 @@
     return b;
   }
 
-  // ==================== ✍️ TẬP TÔ CHỮ ====================
-  // Chữ mẫu vẽ trên canvas; bé tô bằng ngón tay. Đạt khi phủ ≥ 70% nét chữ và không tô ra ngoài quá nhiều.
+  // ==================== ✍️ TẬP TÔ CHỮ (đúng thứ tự nét) ====================
+  // Chữ mẫu là các nét trong js/strokes-data.js (đơn vị = 1 ô li). Mỗi nét có số thứ tự ở chỗ đặt bút và
+  // mũi tên chỉ chiều viết. Bé tô lần lượt: nét đang tới lượt sáng màu, nét xong chuyển xanh.
+  // Tô nét khác trước / tô ngược chiều / tô ra ngoài -> cô nhắc và xóa nét vừa tô (không trừ sao).
+  // Tô xong mọi nét -> đạt. Nút "Cô viết mẫu" vẽ lại từng nét theo thứ tự (tự chạy 1 lần khi mở chữ).
+  const SVG_NS = 'http://www.w3.org/2000/svg';
   const TRACE_W = 440;
   const TRACE_H = 330;
-  const TRACE_FONT = (size) => `700 ${size}px Comfortaa, "Segoe UI", sans-serif`;
-  const PASS_COVER = 0.7;
-  const MAX_OUTSIDE = 0.35;
+  const NEED_COVER = 0.8; // phần nét phải phủ để tính là xong nét
+  const TOL_PX = 30;      // độ lệch cho phép quanh nét (px ở kích thước gốc)
+  const SAMPLE_PX = 7;    // khoảng cách các điểm chấm trên nét
+  let traceUid = 0;
+
+  function svgEl(tag, attrs = {}) {
+    const e = document.createElementNS(SVG_NS, tag);
+    Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v));
+    return e;
+  }
+  // Khung dọc của chữ (theo các điểm trong path; nét cong luôn nằm trong 2 ô li chữ thường)
+  function letterBounds(strokes) {
+    let top = -2;
+    let bottom = 0;
+    strokes.forEach(d => {
+      let cmd = '';
+      let buf = [];
+      (d.match(/[MLQA]|-?\d*\.?\d+/g) || []).forEach(tok => {
+        if (/[MLQA]/.test(tok)) { cmd = tok; buf = []; return; }
+        buf.push(+tok);
+        const per = cmd === 'A' ? 7 : 2;
+        if (buf.length === per) {
+          const y = buf[per - 1];
+          top = Math.min(top, y);
+          bottom = Math.max(bottom, y);
+          buf = [];
+        }
+      });
+    });
+    return { top, bottom };
+  }
 
   // Khối tô chữ dùng chung (tab Chữ Cái và bài học Tập viết trong lessons.js).
   // opts: isLocked() -> true khi không cho tô nữa; onPass(stage); onFail(stage, lời nhắc); extraButtons: [nút]
   function createTracer(letter, opts) {
+    const data = (window.STROKES || {})[letter] || { w: 0, s: ['M0 -2 L0 0'] };
+    const say = (() => { const it = P.findLetter(letter); return it ? P.phonemePart(it, false) : letter; })();
     const wrap = el('div', 'ab-trace');
     const stage = el('div', 'ab-trace-stage');
-    const guide = document.createElement('canvas');
-    const ink = document.createElement('canvas');
-    [guide, ink].forEach(c => { c.width = TRACE_W; c.height = TRACE_H; });
-    guide.className = 'ab-trace-guide';
-    ink.className = 'ab-trace-ink';
-    stage.append(guide, ink);
 
+    // --- khung nhìn: chữ nằm giữa, chữ thấp thì phóng to hơn ---
+    const { top, bottom } = letterBounds(data.s);
+    const vh = Math.max(4.2, bottom - top + 1.4);
+    const vw = vh * TRACE_W / TRACE_H;
+    const y0 = (top + bottom) / 2 - vh / 2;
+    const x0 = data.w / 2 - vw / 2;
+    const unit = TRACE_H / vh; // px mỗi ô li ở kích thước gốc
+    const px = n => n / unit;  // đổi px -> đơn vị ô li
+    const tol = px(TOL_PX);
+    const svg = svgEl('svg', { viewBox: `${x0} ${y0} ${vw} ${vh}`, class: 'ab-trace-svg' });
+    stage.appendChild(svg);
+
+    const uid = ++traceUid;
+    const defs = svgEl('defs');
+    const marker = svgEl('marker', {
+      id: `trArrow${uid}`, viewBox: '0 0 10 10', refX: 6, refY: 5,
+      markerUnits: 'userSpaceOnUse', markerWidth: px(22), markerHeight: px(22), orient: 'auto'
+    });
+    marker.appendChild(svgEl('path', { d: 'M0 0 L10 5 L0 10 z', class: 'tr-arrow-head' }));
+    defs.appendChild(marker);
+    svg.appendChild(defs);
+
+    // kẻ ô li như vở tập viết (dòng kẻ dưới và dòng 2 ô li đậm hơn)
+    const grid = svgEl('g', { class: 'tr-grid' });
+    for (let y = Math.ceil(y0); y <= y0 + vh; y++) {
+      grid.appendChild(svgEl('line', {
+        x1: x0, x2: x0 + vw, y1: y, y2: y,
+        class: y === 0 || y === -2 ? 'tr-line main' : 'tr-line', 'stroke-width': px(y === 0 || y === -2 ? 3 : 2)
+      }));
+    }
+    svg.appendChild(grid);
+
+    const beds = svgEl('g');
+    const marks = svgEl('g');
+    const inkLayer = svgEl('g', { class: 'tr-ink' });
+    const demoLayer = svgEl('g');
+    svg.append(beds, marks, inkLayer, demoLayer);
+
+    const strokes = data.s.map((d, i) => {
+      const g = svgEl('g', { class: 'tr-stroke' });
+      g.appendChild(svgEl('path', { d, class: 'tr-bed', 'stroke-width': px(34) }));
+      const dash = svgEl('path', { d, class: 'tr-dash', 'stroke-width': px(4), 'stroke-dasharray': `${px(9)} ${px(9)}` });
+      g.appendChild(dash);
+      beds.appendChild(g);
+      return { d, i, g, dash, samples: [], hit: [], count: 0, closed: false };
+    });
+
+    // hình minh họa + nút
     const side = el('div', 'ab-trace-side');
     const item = P.findLetter(letter);
     side.append(el('div', 'ab-trace-pic', item ? item.emoji : '✏️'), el('div', 'ab-trace-word', item ? item.word : ''));
     const btnDone = el('button', 'action-btn play', '✅ Xong');
+    const btnDemo = el('button', 'action-btn', '👀 Cô viết mẫu');
     const btnClear = el('button', 'action-btn secondary', '🧽 Xóa');
-    side.append(btnDone, btnClear, ...(opts.extraButtons || []));
+    side.append(btnDone, btnDemo, btnClear, ...(opts.extraButtons || []));
     wrap.append(stage, side);
 
-    // --- vẽ chữ mẫu: mặt nạ (để chấm) + hình hiển thị (nét mờ + viền chấm) ---
-    const mask = document.createElement('canvas');
-    mask.width = TRACE_W; mask.height = TRACE_H;
-    const near = document.createElement('canvas');
-    near.width = TRACE_W; near.height = TRACE_H;
-    let maskData = null;
-    let nearData = null;
-    function drawGuide() {
-      const size = 280;
-      const g = guide.getContext('2d');
-      g.clearRect(0, 0, TRACE_W, TRACE_H);
-      // kẻ ô li như vở tập viết
-      g.strokeStyle = '#FFE3D3';
-      g.lineWidth = 2;
-      g.setLineDash([]);
-      for (let y = 40; y < TRACE_H; y += 50) { g.beginPath(); g.moveTo(0, y); g.lineTo(TRACE_W, y); g.stroke(); }
-      [mask.getContext('2d'), near.getContext('2d'), g].forEach(c => {
-        c.font = TRACE_FONT(size);
-        c.textAlign = 'center';
-        c.textBaseline = 'middle';
+    let cur = 0;
+    let passed = false;
+    let ready = false;
+    let demoRunning = false;
+    const locked = () => passed || (opts.isLocked && opts.isLocked());
+
+    // --- hình học các nét: điểm chấm, chỗ đặt bút, mũi tên (cần path đã gắn vào trang) ---
+    function setup() {
+      if (ready) return;
+      ready = true;
+      strokes.forEach(s => {
+        const len = s.dash.getTotalLength();
+        s.len = len;
+        const n = Math.max(2, Math.ceil(len * unit / SAMPLE_PX) + 1);
+        for (let k = 0; k < n; k++) {
+          const p = s.dash.getPointAtLength(len * k / (n - 1));
+          s.samples.push({ x: p.x, y: p.y });
+        }
+        s.hit = new Array(n).fill(0);
+        s.start = s.samples[0];
+        s.end = s.samples[n - 1];
+        s.closed = Math.hypot(s.start.x - s.end.x, s.start.y - s.end.y) < tol;
+        // mũi tên chiều viết, ngay sau chỗ đặt bút
+        if (len > px(40)) {
+          const a = s.dash.getPointAtLength(Math.min(len * 0.12, px(30)));
+          const b = s.dash.getPointAtLength(Math.min(len * 0.45, px(80)));
+          s.arrow = svgEl('path', {
+            d: `M${a.x} ${a.y} L${b.x} ${b.y}`, class: 'tr-arrow', 'stroke-width': px(5),
+            'marker-end': `url(#trArrow${uid})`
+          });
+          marks.appendChild(s.arrow);
+        }
+        // số thứ tự nét: lùi ra trước chỗ đặt bút (ngược chiều viết) để không đè lên nét
+        // và không trùng số của nét khác bắt đầu gần đó (a, d, g, q)
+        const ahead = s.dash.getPointAtLength(Math.min(len, px(20)));
+        const dx = ahead.x - s.start.x;
+        const dy = ahead.y - s.start.y;
+        const dl = Math.hypot(dx, dy) || 1;
+        const bx = s.start.x - (dx / dl) * px(24);
+        const by = s.start.y - (dy / dl) * px(24);
+        s.badge = svgEl('g', { class: 'tr-badge' });
+        s.badge.appendChild(svgEl('circle', { cx: bx, cy: by, r: px(15) }));
+        const t = svgEl('text', { x: bx, y: by, 'font-size': px(19), dy: px(7) });
+        t.textContent = String(s.i + 1);
+        s.badge.appendChild(t);
+        marks.appendChild(s.badge);
       });
-      const x = TRACE_W / 2;
-      const y = TRACE_H / 2 + 10;
-      g.fillStyle = '#FFE8D6';
-      g.fillText(letter, x, y);
-      g.setLineDash([8, 9]);
-      g.lineWidth = 3;
-      g.strokeStyle = '#FF9F6E';
-      g.strokeText(letter, x, y);
-      const m = mask.getContext('2d');
-      m.clearRect(0, 0, TRACE_W, TRACE_H);
-      m.fillStyle = '#000';
-      m.fillText(letter, x, y);
-      maskData = m.getImageData(0, 0, TRACE_W, TRACE_H).data;
-      // vùng cho phép (nét chữ nới rộng) để không phạt khi tô hơi lệch
-      const n = near.getContext('2d');
-      n.clearRect(0, 0, TRACE_W, TRACE_H);
-      n.fillStyle = '#000';
-      n.strokeStyle = '#000';
-      n.lineWidth = 46;
-      n.lineJoin = 'round';
-      n.fillText(letter, x, y);
-      n.strokeText(letter, x, y);
-      nearData = n.getImageData(0, 0, TRACE_W, TRACE_H).data;
+      paint();
     }
-    const fontReady = document.fonts && document.fonts.load ? document.fonts.load(TRACE_FONT(280), letter).catch(() => {}) : Promise.resolve();
-    fontReady.then(() => { if (wrap.isConnected) drawGuide(); });
-    drawGuide();
+
+    function paint() {
+      strokes.forEach(s => {
+        const state = s.i < cur ? 'done' : s.i === cur ? 'cur' : 'todo';
+        s.g.setAttribute('class', `tr-stroke ${state}`);
+        if (s.badge) s.badge.setAttribute('class', `tr-badge ${state}`);
+        if (s.arrow) s.arrow.setAttribute('class', `tr-arrow ${state}`);
+      });
+    }
+
+    function flash(cls = 'hint') {
+      const s = strokes[cur];
+      if (!s) return;
+      s.g.classList.remove(cls);
+      void s.g.getBoundingClientRect();
+      s.g.classList.add(cls);
+      setTimeout(() => s.g.classList.remove(cls), 1300);
+    }
 
     // --- tô bằng ngón tay ---
-    const ctx = ink.getContext('2d');
-    ctx.lineWidth = 32;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.strokeStyle = '#FF7B54';
-    let drawing = false;
-    let last = null;
-    let passed = false;
-    const locked = () => passed || (opts.isLocked && opts.isLocked());
-    const pos = e => {
-      const r = ink.getBoundingClientRect();
-      return { x: (e.clientX - r.left) * (TRACE_W / r.width), y: (e.clientY - r.top) * (TRACE_H / r.height) };
-    };
-    ink.addEventListener('pointerdown', e => {
-      if (locked()) return;
-      e.preventDefault();
-      try { ink.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
-      drawing = true;
-      last = pos(e);
-      ctx.beginPath();
-      ctx.arc(last.x, last.y, 16, 0, Math.PI * 2);
-      ctx.fillStyle = '#FF7B54';
-      ctx.fill();
-    });
-    ink.addEventListener('pointermove', e => {
-      if (!drawing) return;
-      const p = pos(e);
-      ctx.beginPath();
-      ctx.moveTo(last.x, last.y);
-      ctx.lineTo(p.x, p.y);
-      ctx.stroke();
-      last = p;
-    });
-    const endStroke = () => {
-      if (!drawing) return;
-      drawing = false;
-      check(false);
-    };
-    ink.addEventListener('pointerup', endStroke);
-    ink.addEventListener('pointercancel', endStroke);
+    const near = (p, q) => (p.x - q.x) ** 2 + (p.y - q.y) ** 2 <= tol * tol;
+    const isDone = s => s.count / s.hit.length >= NEED_COVER && (s.hit[s.hit.length - 1] || s.hit[s.hit.length - 2]);
+    let ink = null;
 
-    function score() {
-      const d = ctx.getImageData(0, 0, TRACE_W, TRACE_H).data;
-      let guideN = 0, covered = 0, inkN = 0, outside = 0;
-      for (let y = 0; y < TRACE_H; y += 4) {
-        for (let x = 0; x < TRACE_W; x += 4) {
-          const i = (y * TRACE_W + x) * 4 + 3;
-          const g = maskData[i] > 0;
-          const k = d[i] > 0;
-          if (g) { guideN++; if (k) covered++; }
-          if (k) { inkN++; if (!(nearData[i] > 0)) outside++; }
-        }
-      }
-      return { cover: guideN ? covered / guideN : 0, outside: inkN ? outside / inkN : 0 };
+    function toUnits(e) {
+      const pt = svg.createSVGPoint();
+      pt.x = e.clientX;
+      pt.y = e.clientY;
+      const m = svg.getScreenCTM();
+      return m ? pt.matrixTransform(m.inverse()) : { x: 0, y: 0 };
     }
 
-    function check(manual) {
-      if (locked()) return;
-      const s = score();
-      if (s.cover >= PASS_COVER && s.outside <= MAX_OUTSIDE) {
-        passed = true;
-        stage.classList.add('done');
-        opts.onPass(stage);
-      } else if (manual) {
-        opts.onFail(stage, s.outside > MAX_OUTSIDE ? 'Con tô hơi ra ngoài rồi. Con xóa đi và tô lại theo nét chấm nhé!' : 'Con tô kín cả chữ nhé!');
-      } else if (s.outside > 0.5) {
-        audio().speakSequence(['Con tô theo nét chấm nhé!'], { rate: 0.9 });
+    // Mỗi lần nhấc tay chỉ hoàn thành tối đa 1 nét: các nét chồng lên nhau (vòng tròn và nét thẳng của a, d, g, q)
+    // không được tự "tô hộ" nét sau. ink.cover[j] = các điểm của nét j mà lần tô này chạm tới (để so thứ tự).
+    function feed(p) {
+      ink.points.push(`${p.x.toFixed(3)},${p.y.toFixed(3)}`);
+      ink.line.setAttribute('points', ink.points.join(' '));
+      ink.total++;
+      if (ink.reversed || ink.completed || cur >= strokes.length) return;
+      let nearAny = false;
+      strokes.forEach(o => {
+        o.samples.forEach((q, k) => {
+          if (!near(p, q)) return;
+          nearAny = true;
+          if (o.i >= ink.from) ink.cover[o.i].add(k);
+        });
+      });
+      if (!nearAny) ink.out++;
+      const s = strokes[cur];
+      s.samples.forEach((q, k) => {
+        if (near(p, q) && !s.hit[k]) { s.hit[k] = 1; s.count++; ink.gained.push(k); }
+      });
+      if (isDone(s)) {
+        ink.completed = true;
+        cur++;
+        paint();
+        if (cur < strokes.length) audio().playPop();
+        else finish();
       }
+    }
+    // Lần tô này giống nét nào nhất (tỉ lệ điểm của nét được chạm tới)
+    function wrongOrder() {
+      if (ink.completed) return false;
+      const frac = j => ink.cover[j].size / strokes[j].samples.length;
+      const mine = frac(ink.from);
+      return strokes.some(o => o.i > ink.from && frac(o.i) >= 0.5 && frac(o.i) > mine + 0.2);
+    }
+
+    function finish() {
+      passed = true;
+      stage.classList.add('done');
+      opts.onPass(stage);
+    }
+
+    function reject(msg) {
+      ink.line.remove();
+      audio().playBoing();
+      flash();
+      audio().speakSequence([msg], { rate: 0.9 });
+    }
+
+    svg.addEventListener('pointerdown', e => {
+      if (locked() || demoRunning) return;
+      setup();
+      e.preventDefault();
+      try { svg.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+      const p = toUnits(e);
+      const line = svgEl('polyline', { class: 'tr-ink-line', 'stroke-width': px(30) });
+      inkLayer.appendChild(line);
+      ink = {
+        line, points: [], total: 0, gained: [], out: 0, reversed: false, completed: false,
+        from: cur, cover: strokes.map(() => new Set())
+      };
+      const s = strokes[cur];
+      if (s && !s.closed && s.count < s.hit.length * 0.3) {
+        const dStart = Math.hypot(p.x - s.start.x, p.y - s.start.y);
+        const dEnd = Math.hypot(p.x - s.end.x, p.y - s.end.y);
+        ink.reversed = dEnd < tol * 1.5 && dStart > tol * 1.5;
+      }
+      feed(p);
+    });
+    svg.addEventListener('pointermove', e => {
+      if (!ink) return;
+      feed(toUnits(e));
+    });
+    const endInk = () => {
+      if (!ink) return;
+      const done = ink;
+      if (passed) { ink = null; return; }
+      const undo = () => {
+        const s = strokes[done.from];
+        done.gained.forEach(k => { s.hit[k] = 0; });
+        s.count -= done.gained.length;
+      };
+      if (done.reversed) reject(`Con đặt bút ở chấm số ${cur + 1} và viết theo mũi tên nhé!`);
+      else if (wrongOrder()) { undo(); reject(`Con viết nét số ${cur + 1} trước nhé!`); }
+      else if (!done.completed && done.total > 3 && done.out / done.total > 0.6) reject('Con tô theo nét chấm nhé!');
+      ink = null;
+    };
+    svg.addEventListener('pointerup', endInk);
+    svg.addEventListener('pointercancel', endInk);
+
+    // --- cô viết mẫu: vẽ lần lượt từng nét ---
+    const sleep = ms => new Promise(r => setTimeout(r, ms));
+    async function demo() {
+      if (demoRunning) return;
+      setup();
+      demoRunning = true;
+      demoLayer.innerHTML = '';
+      for (const s of strokes) {
+        if (!wrap.isConnected) break;
+        const p = svgEl('path', {
+          d: s.d, class: 'tr-demo', 'stroke-width': px(16),
+          'stroke-dasharray': `${s.len} ${s.len}`, 'stroke-dashoffset': s.len
+        });
+        demoLayer.appendChild(p);
+        const ms = Math.max(450, s.len * 260);
+        if (p.animate) {
+          const anim = p.animate([{ strokeDashoffset: s.len }, { strokeDashoffset: 0 }], { duration: ms, easing: 'ease-in-out', fill: 'forwards' });
+          await anim.finished.catch(() => {});
+        } else {
+          await sleep(ms);
+        }
+        p.setAttribute('stroke-dashoffset', 0);
+        await sleep(180);
+      }
+      await sleep(500);
+      demoLayer.innerHTML = '';
+      demoRunning = false;
     }
 
     btnDone.addEventListener('click', () => {
       audio().playPop();
-      check(true);
+      if (locked()) return;
+      setup();
+      flash();
+      opts.onFail(stage, cur === 0 && !strokes[0].count
+        ? 'Con tô theo nét chấm, bắt đầu từ chấm số một nhé!'
+        : `Con tô tiếp nét số ${cur + 1} nhé!`);
+    });
+    btnDemo.addEventListener('click', () => {
+      audio().playPop();
+      audio().speakSequence(['Con xem cô viết chữ', say, 'nhé!'], { gap: 150, rate: 0.9 });
+      demo();
     });
     btnClear.addEventListener('click', () => {
       audio().playPop();
-      ctx.clearRect(0, 0, TRACE_W, TRACE_H);
+      if (passed) return;
+      inkLayer.innerHTML = '';
+      strokes.forEach(s => { s.hit.fill(0); s.count = 0; });
+      cur = 0;
+      paint();
+    });
+
+    // vẽ mũi tên, số nét rồi cô viết mẫu một lần khi chữ vừa hiện
+    Promise.resolve().then(() => {
+      if (!wrap.isConnected) return;
+      setup();
+      setTimeout(() => { if (wrap.isConnected && !ink) demo(); }, 600);
     });
     return wrap;
   }

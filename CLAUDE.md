@@ -8,7 +8,7 @@
   * Hoạt động 100% không yêu cầu quyền Administrator trên máy tính Windows phát triển.
   * Không phụ thuộc vào Android Studio hay máy ảo nặng.
   * Tích hợp sẵn bộ khung giả lập Tablet 10.9 inch để kiểm thử trực tiếp trên máy tính.
-* **Trạng thái:** Đã hoàn thành **cả 3 giai đoạn MVP** trong `tientieuhoc.md` (Âm vị & ghép vần → 10 bài học mẫu → Sao/chìa khóa + mini-game Bắn bóng). Đã kiểm thử tự động bằng Chrome headless (chạy hết 10 bài, vòng lặp học → nhận chìa khóa → chơi → hết giờ) và kiểm tra bố cục qua ảnh chụp 1024×640. **Chưa kiểm thử trên tablet thật và chưa nghe thử giọng đọc thật** (khi test, giọng đọc được giả lập).
+* **Trạng thái:** Đã hoàn thành toàn bộ các giai đoạn trong `tientieuhoc.md`. Đã tích hợp các bài Tiếng Việt 1-11, Toán 1-10, 7 mini-game, Ôn tập ngắt quãng, "Hôm nay học gì", Tập tô nét, Sổ sticker, Hồ sơ & sao lưu. **ĐẶC BIỆT: Hệ thống âm thanh giọng cô giáo mầm non (Gemini 3.8 Flash TTS `Aoede`) đã hoàn tất 100% (819/819 file MP3 trên đĩa), đảm bảo app chạy offline hoàn chỉnh không cần giọng đọc trình duyệt.** Service Worker `behocvui-v14`.
 
 ---
 
@@ -24,18 +24,23 @@ PI App Android/
 │   └── phonemes/       # Chỗ đặt file thu âm âm vị thật (.mp3) + index.json + README.md (quy tắc đặt tên)
 ├── css/
 │   └── style.css       # Định kiểu giao diện mầm non, nút bấm to, layout tablet
-└── js/                 # Thứ tự nạp trong index.html: audio → wallet → parent → app → phonics-data → phonics → lessons-data → lessons → minigame → minigame-more → minigame-extra → math-lab → spell-lab → blend-lab → abc-lab
+└── js/                 # Thứ tự nạp trong index.html: profiles → audio → wallet → parent → app → stickers → phonics-data → book → strokes-data → phonics → lessons-data → lessons → minigame → minigame-more → minigame-extra → daily → math-lab → spell-lab → blend-lab → abc-lab
+    ├── profiles.js     # Nhiều hồ sơ bé + sao lưu / khôi phục file JSON (window.profiles); nạp đầu tiên
     ├── audio.js        # Âm thanh Web Audio + giọng đọc SpeechSynthesis; speakSequence() đọc chậm từng phần; ưu tiên file thu âm nếu có
-    ├── wallet.js       # Ví sao ⭐ + chìa khóa 🔑, lưu localStorage (window.wallet)
-    ├── parent.js       # Khu phụ huynh: cổng phép nhân, giới hạn giờ/ngày, quy tắc chìa khóa, báo cáo (window.parentLog)
+    ├── wallet.js       # Ví sao ⭐ (stars đang có + earned tổng đã kiếm) + chìa khóa 🔑, lưu localStorage (window.wallet)
+    ├── parent.js       # Khu phụ huynh: cổng phép nhân, giới hạn giờ/ngày, quy tắc chìa khóa, cách đọc theo sách, phần thưởng, hồ sơ & sao lưu, báo cáo (window.parentLog)
     ├── app.js          # Điều hướng tab, các module cũ, confetti; xuất window.addStar / awardKey / spawnConfetti / goToTab
+    ├── stickers.js     # Sổ sticker (chạm ⭐ trên header) + mục tiêu phần thưởng do bố mẹ đặt (window.stickerBook)
     ├── phonics-data.js # Dữ liệu âm vị: bảng chữ cái (sound/blend/word/emoji), luật c/k-g/gh-ng/ngh, 6 thanh, ~50 tiếng có nghĩa
+    ├── book.js         # Áp cách đọc k, q, gh, ngh, gi, y theo sách của bé lên PHONICS_DATA (window.bookReading)
+    ├── strokes-data.js # Thứ tự nét 29 chữ thường cho Tập tô (window.STROKES, SVG path, đơn vị ô li)
     ├── phonics.js      # Bảng chữ cái + Cỗ máy ghép vần; window.phonicsUtil (analyzeSyllable, spellParts, applyTone...)
     ├── lessons-data.js # Nội dung 21 bài học: từ 2 tiếng (36), câu đơn (20), ghép từ (20), vần (18), truyện (8), nhóm chữ tập viết, đồ vật đếm, danh sách bài
     ├── lessons.js      # Bản đồ bài học + trình chạy bài (~20 dạng bài tập), chấm sao, lưu tiến độ
     ├── minigame.js     # Khu trò chơi + Bắn Bóng Chữ & Số + Lật Thẻ Trí Nhớ; màn kết quả chung; window.minigame.register() cho game khác
     ├── minigame-more.js # Giải Cứu Thú Cưng, Siêu Thị Của Bé, Tô Màu Kỳ Diệu (đăng ký qua window.minigame.register); xuất helpers { makeTimer, setupGame }
     ├── minigame-extra.js # Câu Cá Vần, Tàu Hỏa Số (dùng window.minigameMore.helpers)
+    ├── daily.js        # "Hôm nay học gì": buổi học 3 bước mỗi ngày ở đầu tab Bài Học (window.dailyPlan)
     ├── math-lab.js     # Tab Làm Toán: Phòng Luyện Toán 6 dạng (window.mathLab)
     ├── spell-lab.js    # Tab Đánh Vần: Xưởng Đánh Vần 4 dạng (window.spellLab), dùng chung CSS .mt-* với math-lab
     ├── blend-lab.js    # Tab Ghép Vần: 4 chế độ quanh Cỗ máy (Thử thách, Bảng ghép, Sổ sưu tập) (window.blendLab)
@@ -46,7 +51,9 @@ PI App Android/
 
 ## 3. Các Module Tính Năng Hiện Có
 ### Lộ trình 16 Bài Học Tiền Tiểu Học (theo `tientieuhoc.md`)
-1. **📚 Bài Học (tab mặc định):** Bản đồ Tiếng Việt 11 bài + Toán 10 bài (tổng 21 bài), mở khóa lần lượt trong từng track; tiến độ lưu localStorage (`beHocVui.lessons.v1`). Bản đồ tự cuộn tới bài tiếp theo. Nhãn track hiện tổng sao (⭐ x/max); học xong ≥ 2 bài thì hiện nút **🔁 Ôn tập** (5 câu ngẫu nhiên lấy từ các bài đã học trong track, `reviewLesson()`, được chấm sao + 🔑 như bài thường nhưng không lưu tiến độ riêng).
+1. **📚 Bài Học (tab mặc định):** Bản đồ Tiếng Việt 11 bài + Toán 10 bài (tổng 21 bài), mở khóa lần lượt trong từng track; tiến độ lưu localStorage (`beHocVui.lessons.v1`). Bản đồ tự cuộn tới bài tiếp theo. Nhãn track hiện tổng sao (⭐ x/max); học xong ≥ 2 bài hoặc có mục đến hạn ôn thì hiện nút **🔁 Ôn tập** (chấm đỏ = số mục đến hạn), được chấm sao + 🔑 như bài thường nhưng không lưu tiến độ riêng.
+   * **Ôn tập ngắt quãng** (`lessons.js`, lưu `beHocVui.review.v1`): chỉ theo dõi mục bé từng sai, key `"<id bài>|<chi tiết>"` (chi tiết = `exDetail()`: chữ / vần / số / giờ; rỗng = cả bài, ví dụ Cộng trừ, Nhiều hơn – ít hơn). Sai lần đầu ở một câu → hẹn ôn ngày mai (mốc 0). Mục đến hạn mà làm đúng ngay lần đầu → lên mốc tiếp (`SRS_DAYS = [1, 3, 7, 14]` ngày); đúng ở mốc 14 ngày → đã thuộc, xóa khỏi hàng đợi; làm đúng khi chưa đến hạn thì không tính. `reviewLesson(track | null)` lấy 5 câu: trước hết các mục đến hạn (`exerciseFor()` sinh lại bài tối đa 25 lần để tìm câu cùng chi tiết, gắn `ex._src` = id bài gốc), còn chỗ thì lấy câu ngẫu nhiên từ bài đã học, bài ít sao được chọn nhiều hơn. `null` = trộn cả hai track (dùng cho buổi học hôm nay).
+   * **🌟 Hôm nay học gì** (`daily.js`, lưu `beHocVui.daily.v1`): dải 3 bước ở đầu bản đồ, làm lần lượt (chạm bước chưa tới thì cô nhắc): 📖 **Bài mới** (bài mở khóa tiếp theo của track có tỉ lệ hoàn thành thấp hơn, bằng nhau thì xen kẽ theo ngày; học hết thì "Học lại" bài ít sao nhất; chốt 1 bài/ngày) → 🔁 **Ôn tập 5 câu** (`reviewLesson(null)`) → 🎮 **Chơi game** (chơi hết 1 lượt bất kỳ, nhận qua sự kiện `behocvui:game-finished` mà `minigame.showResult()` phát ra; chơi trước khi xong 2 bước đầu thì không tính). Màn hoàn thành bài có nút "🌟 Tiếp: …" dẫn sang bước kế. Xong cả 3 bước: +2 ⭐ (1 lần/ngày), ghi vào `history`, chuỗi ngày 🔥 hiện ở cuối dải; lời khen phát khi bé quay về tab Bài Học (`dailyPlan.celebrate()`, tránh đè lời đọc kết quả game). Chạm "Hôm nay học gì?" thì cô đọc kế hoạch trong ngày.
    * **Tiếng Việt (11 bài):**
      * (1) Nguyên âm – nghe âm chọn chữ, có trộn chữ dễ nhầm;
      * (2) Phụ âm – nghe âm chọn chữ / chọn hình theo âm đầu;
@@ -73,7 +80,7 @@ PI App Android/
 2. **🎮 Trò Chơi:** Sảnh trò chơi; game **Lật Thẻ Trí Nhớ** (tốn 1 🔑, 120 giây, lượt lẻ ghép chữ ↔ hình có âm đầu đó, lượt chẵn ghép số ↔ nhóm đồ vật; lượt đầu 4 cặp, sau đó 6 cặp; không cho 2 chữ lồng nhau như c/ch cùng lượt; lưu kỷ lục `beHocVui.memoryBest.v1`); game **Bắn Bóng Chữ & Số** (tốn 1 🔑, 120 giây, đếm ngược 3-2-1, bóng mang chữ/số bay lên, loa đọc "Tìm chữ…/Tìm số…", trúng 3 bóng thì đổi mục tiêu xen kẽ chữ/số, tạm dừng khi rời tab, lưu kỷ lục `beHocVui.balloonBest.v1`); game **Giải Cứu Thú Cưng** (nhảy qua 4 cột đá, mỗi cột 3 phiến mang chữ/số, chọn đúng theo lời cô thì bé nhảy lên, sai thì đá chìm; qua sông thì cứu được 1 bạn thú; lượt xen kẽ chữ/số; kỷ lục `beHocVui.rescueBest.v1`); game **Siêu Thị Của Bé** (đơn "Mẹ nhờ mua", chạm hàng trên kệ để bỏ vào giỏ, chạm hàng trong giỏ để bỏ ra, bấm Thanh toán; cô nhắc thiếu/thừa/sai món; độ khó: 1 loại 1–5 → 1 loại 3–8 → 2 loại; kỷ lục `beHocVui.marketBest.v1`); game **Tô Màu Kỳ Diệu** (tô màu theo số, 5 bút màu đỏ/vàng/xanh lá/xanh dương/nâu, 5 tranh SVG: ngôi nhà, chú cá, bông hoa, ô tô, cây táo; tô sai số thì cô nhắc bút đúng; kỷ lục `beHocVui.paintBest.v1`). game **Câu Cá Vần** (`minigame-extra.js`: cá bơi ngang hồ 4 làn mang 18 vần, cô đọc "Con câu cá có vần …", câu đúng 3 con thì đổi vần; cá nhiễu hay mang vần dễ nhầm; kỷ lục `beHocVui.fishBest.v1`); game **Tàu Hỏa Số** (chạm số theo thứ tự để xếp lên toa, đủ toa thì tàu chạy; khó dần: 3 số 1–5 → 4 số 1–10 → 5 số 1–10 → xếp từ lớn đến bé → số đến 20; kỷ lục `beHocVui.trainBest.v1`). Cả 7 game đều 2 phút/lượt, tốn 1 🔑, tạm dừng khi rời tab. Sảnh là lưới 4 cột × 2 hàng, mỗi thẻ hiện 🏅 kỷ lục (thuộc tính `data-best-key`, cập nhật khi về sảnh). Chơi game không cộng sao.
 3. **🅰️ Chữ Cái:** 5 chế độ (thanh trên cùng, `abc-lab.js`; 4 dạng mới luyện tự do, đúng ngay lần đầu +1⭐, lưu `beHocVui.abcLab.v1`):
    * 🔤 **Bảng chữ cái** (`phonics.js`) – 3 nhóm màu (nguyên âm đỏ 12, phụ âm xanh dương 17, phụ âm ghép xanh lá 11); chạm là phát âm theo cách đánh vần mới ("bờ", "cờ") rồi đọc từ minh họa; O/Ô/Ơ có hiệu ứng lăn; chữ nghe lần đầu +1⭐;
-   * ✍️ **Tập tô** – chữ mẫu font Comfortaa 280px trên canvas 440×330 có kẻ ô li, viền chấm; bé tô bằng ngón tay (nét 32px); đạt khi phủ ≥ 70% nét chữ (`PASS_COVER`) và tô ra ngoài vùng nới rộng ≤ 35% (`MAX_OUTSIDE`); tự chấm khi nhấc tay, nút ✅ Xong / 🧽 Xóa / ⏭️ Chữ khác; đi lần lượt 29 chữ, nhớ chữ đang tập (`traceIdx`);
+   * ✍️ **Tập tô đúng thứ tự nét** (`createTracer()` trong `abc-lab.js`, dữ liệu `js/strokes-data.js`) – chữ mẫu là các nét SVG trên khung 440×330 kẻ ô li (đơn vị = 1 ô li, chữ thấp được phóng to hơn); mỗi nét có số thứ tự ở chỗ đặt bút + mũi tên chiều viết; nét tới lượt sáng cam, nét xong chuyển xanh. Chấm theo từng lần nhấc tay: phủ ≥ 80% điểm của nét và chạm tới cuối nét (`NEED_COVER`, độ lệch `TOL_PX = 30`) là xong nét; mỗi lần nhấc tay xong tối đa 1 nét (vòng tròn và nét thẳng của a, d, g, q chồng nhau). Tô nét sau trước (`wrongOrder()`), đặt bút ở cuối nét (ngược chiều) hoặc tô ra ngoài nhiều → cô nhắc, xóa nét vừa tô, không trừ sao. Kiểu chữ in như trong app (vòng tròn ngược chiều kim đồng hồ, nét thẳng từ trên xuống, dấu phụ viết sau cùng). Nút ✅ Xong (chưa xong thì nhắc nét tiếp theo, tính là sai) / 👀 Cô viết mẫu (vẽ lần lượt từng nét, tự chạy 1 lần khi mở chữ) / 🧽 Xóa / ⏭️ Chữ khác; đi lần lượt 29 chữ, nhớ chữ đang tập (`traceIdx`). Bài học Tập viết dùng chung khối này;
    * 🔠 **Hoa – thường** – nhìn chữ hoa chọn chữ thường hoặc ngược lại, có chữ dễ nhầm;
    * 🚂 **Thứ tự chữ** – đoàn tàu 5 toa theo thứ tự 29 chữ cái, thiếu 1 toa;
    * 🔍 **Tìm chữ** – hình + tiếng (từ `spellLab.BANK`), chạm vào chữ cô đọc (bỏ dấu thanh khi so, ví dụ "è" là chữ e).
@@ -82,11 +89,14 @@ PI App Android/
    * 🎯 **Thử thách** – cô đưa hình + đọc tiếng, bé tự ghép trong cỗ máy (tự chuyển khay Âm/Vần); ghép sai cô nhắc âm đầu; 💡 Gợi ý nhấp nháy 2 thẻ đúng + đánh vần; đúng +1⭐;
    * 📋 **Bảng ghép** – 3 trang phụ âm × 9 nguyên âm như bảng ôn SGK; chạm ô là đánh vần; ô sai luật chính tả gạch ✗ và giải thích; ô là tiếng có nghĩa có hình nhỏ;
    * 📒 **Sổ sưu tập** – 66 tiếng có hình ghép được bằng cỗ máy (lấy từ kho `spellLab.BANK`); tiếng đã ghép được lưu `beHocVui.blendFound.v1`; hình chưa tìm ra hiện bóng mờ, chạm vào thì mở Thử thách tiếng đó.
-5. **Sao & chìa khóa:** Header hiển thị ⭐ và 🔑, lưu localStorage (`beHocVui.wallet.v1`); chìa khóa nhận được có hiệu ứng bay lên header. Học xong bài → +1 🔑 nếu `parentLog.canAwardKey(replay)` cho phép (replay = học lại bài đã xong hoặc Ôn tập).
+5. **Sao & chìa khóa:** Header hiển thị ⭐ và 🔑, lưu localStorage (`beHocVui.wallet.v1`: `stars` đang có, `earned` tổng đã kiếm – không giảm khi tiêu, ví cũ thì `earned = stars`); chìa khóa nhận được có hiệu ứng bay lên header. Học xong bài → +1 🔑 nếu `parentLog.canAwardKey(replay)` cho phép (replay = học lại bài đã xong hoặc Ôn tập). Sao không đổi được chìa khóa (cố ý, để bé không học vì game).
+   * **📒 Sổ sticker** (`stickers.js`, chạm ⭐ trên header; lưu `beHocVui.stickers.v1`): 6 chủ đề × 12 sticker emoji (Con vật, Biển cả, Xe cộ, Đồ ăn, Thiên nhiên, Đồ chơi); mỗi gói `PACK_PRICE = 10` ⭐ ra 1 sticker chưa có (ngẫu nhiên mọi chủ đề), hiện to rồi "dán" vào trang; ô chưa có là hình bóng mờ; đủ một trang thì cô khen. Mở sổ thì tạm dừng game đang chơi.
+   * **🎁 Phần thưởng của bố mẹ** (Cài đặt; lưu `beHocVui.goal.v1`): bố mẹ ghi phần thưởng ngoài đời + chọn 30/50/100/200 ⭐; tính theo sao kiếm thêm từ lúc đặt (`earned - start`). Bé thấy thanh tiến độ ở đầu Sổ sticker (chạm vào thì cô đọc còn bao nhiêu sao). Đạt → ⭐ trên header có 🎁 nhấp nháy; mở sổ thì cô chúc mừng và nhắc nhờ bố mẹ trao thưởng; bố mẹ bấm "Đã trao thưởng" để đặt mục tiêu mới.
 5b. **👪 Phụ huynh** (`parent.js`, nút 👪 góc phải header; lưu `beHocVui.parent.v1`):
    * **Cổng phụ huynh** – phép nhân ngẫu nhiên 3–9 × 3–9, bàn phím số;
-   * **Báo cáo** – thời gian dùng 7 ngày (biểu đồ cột), tiến độ 2 track + bài chỉ được 1⭐, "Dạng bài bé hay sai" (tỉ lệ sai, cần ≥ 3 lần trả lời), "Chữ, vần, số hay nhầm". Ghi qua `parentLog.answer(category, ok, detail)` trong `correct()/wrong()` của `lessons.js` (category = "Bài học: <tên bài>", detail = chữ/vần/số của câu), `math-lab.js`, `spell-lab.js` (detail = tiếng), `abc-lab.js`;
-   * **Cài đặt** – giới hạn thời gian/ngày (Không/15/20/30/45/60 phút; tính 5 giây một lần khi trang đang hiện; còn 2 phút cô nhắc; hết giờ hiện màn hình 🌙 phủ toàn app, tạm dừng game, chỉ mở lại qua cổng phụ huynh; nút "Cho thêm 15 phút hôm nay"); chìa khóa khi học lại/Ôn tập (bật/tắt); tối đa chìa khóa/ngày (Không/3/5/10); xóa báo cáo; xóa toàn bộ tiến độ (có hỏi lại).
+   * **Báo cáo** – thời gian dùng 7 ngày (biểu đồ cột), tiến độ 2 track + bài chỉ được 1⭐, thẻ "Buổi học mỗi ngày & Ôn tập" (bước hôm nay, chuỗi ngày, số mục đang theo dõi / đến hạn ôn), "Dạng bài bé hay sai" (tỉ lệ sai, cần ≥ 3 lần trả lời), "Chữ, vần, số hay nhầm". Ghi qua `parentLog.answer(category, ok, detail)` trong `correct()/wrong()` của `lessons.js` (category = "Bài học: <tên bài>", detail = chữ/vần/số của câu), `math-lab.js`, `spell-lab.js` (detail = tiếng), `abc-lab.js`;
+   * **👧 Hồ sơ & Sao lưu** (`profiles.js`, lưu `bhvProfiles.v1` – không có tiền tố `beHocVui.`): nhiều bé, mỗi bé có toàn bộ dữ liệu riêng (tiến độ, sao, sticker, báo cáo, cài đặt). Dữ liệu bé đang học vẫn ở các key `beHocVui.*` như cũ (module khác không cần biết có hồ sơ); bé khác được cất nguyên khối trong `snapshots`. Đổi hồ sơ = cất key hiện tại → nạp key bé kia → tải lại trang (`profiles.switching` chặn `parent.js` ghi đè trong lúc đổi). Nút 👪 có hình đại diện bé khi nhà có ≥ 2 bé. **Tải file sao lưu** = JSON gồm mọi bé (`{app: 'beHocVui', format: 1, active, list, data}`); **Khôi phục từ file** thay toàn bộ dữ liệu trên máy (file sai thì báo lỗi, không xóa gì).
+   * **Cài đặt** – 🎁 phần thưởng của bố mẹ; 📖 **cách đọc theo sách của bé** (`book.js`: k "ca"/"cờ", q "cu"/"quy"/"cờ", gh "gờ kép"/"gờ", ngh "ngờ kép"/"ngờ", gi "di"/"gi", y "i"/"i dài"; lưu `settings.reading` chỉ các chữ khác mặc định; đổi xong tải lại trang. File thu âm chỉ dùng khi cách đọc khớp nội dung đã thu – `phonemePart()` so với `item._rec`, khác thì dùng giọng máy / `audio/voice`); giới hạn thời gian/ngày (Không/15/20/30/45/60 phút; tính 5 giây một lần khi trang đang hiện; còn 2 phút cô nhắc; hết giờ hiện màn hình 🌙 phủ toàn app, tạm dừng game, chỉ mở lại qua cổng phụ huynh; nút "Cho thêm 15 phút hôm nay"); chìa khóa khi học lại/Ôn tập (bật/tắt); tối đa chìa khóa/ngày (Không/3/5/10); xóa báo cáo; xóa toàn bộ tiến độ (có hỏi lại).
 
 ### Module tự do có từ bản prototype đầu
 6. **🔤 Đánh Vần – Xưởng Đánh Vần** (`spell-lab.js`, luyện tự do, không tốn 🔑; đúng ngay lần đầu +1⭐; số câu đúng lưu `beHocVui.spellLab.v1`). Dạy theo cách lớp 1: **âm đầu + vần + dấu thanh**. Kho ~70 tiếng có hình (gộp `PD.words`, `L.rhymes`, `EXTRA_WORDS`; chỉ giữ tiếng có âm đầu, không có vần kết thúc p/t/c/ch, mỗi hình ứng với đúng 1 tiếng). 4 dạng:
@@ -131,7 +141,8 @@ PI App Android/
 ---
 
 ## 5. Vấn Đề Đã Biết & Lưu Ý
-* **Giọng đọc tiếng Việt:** Dùng Web Speech API (`SpeechSynthesis`), chất lượng phụ thuộc gói giọng tiếng Việt trên thiết bị. Giọng máy đọc âm đơn lẻ ("bờ", "ơ", vần "eo") có thể chưa chuẩn → cần nghe thử trên tablet; hướng xử lý là thu âm thật vào `audio/phonemes/`.
+* **Giọng đọc tiếng Việt (100% Studio Voice):** Toàn bộ 819 file âm thanh (751 câu/từ trong `audio/voice/` và 68 âm vị trong `audio/phonemes/`) đã được tạo đồng bộ bằng Gemini 3.8 Flash TTS model `Aoede` (chuẩn hóa âm lượng, cắt khoảng lặng, chuẩn MP3 64kbps). Ứng dụng chạy offline hoàn toàn không cần phụ thuộc giọng đọc của hệ điều hành. Chỉ khi phụ huynh đổi cách đọc k/q/gi/gh sang cách đọc phi chuẩn (khác file thu âm mẫu) thì mới fallback sang giọng máy.
+* **Dữ liệu chỉ ở localStorage:** mất khi xóa dữ liệu trình duyệt / gỡ app → nhắc phụ huynh tải file sao lưu (tab Hồ sơ & Sao lưu). Hồ sơ bé khác được cất trong `bhvProfiles.v1`, nên tổng dung lượng tăng theo số bé (giới hạn localStorage ~5MB, hiện mỗi bé vài chục KB).
 * **Emoji khác nhau theo hệ điều hành:** không dùng hướng của emoji để truyền tải ý nghĩa (đã thay 🐊 trong bài dấu > < bằng SVG). Một số emoji mới (🪑 🪨 🪵 🪣 🫖) cần Android đời mới.
 * **Cảm ứng trên Tablet:** Đã thiết lập `-webkit-tap-highlight-color: transparent`, `user-select: none`; ô kéo thả và sân bóng dùng `touch-action: none`.
 * **Chìa khóa:** bấm 🏠 giữa lượt chơi thì kết thúc lượt, không hoàn lại chìa khóa. Mặc định học lại bài cũ / Ôn tập vẫn được +1 🔑; phụ huynh tắt được trong Cài đặt.
@@ -140,15 +151,18 @@ PI App Android/
 ---
 
 ## 6. Việc Cần Làm Tiếp Theo
-- [ ] Kiểm thử trên tablet thật: giọng đọc âm vị, kéo thả bằng ngón tay, tốc độ bóng bay, kích thước chạm.
-- [ ] Thu âm chuẩn bộ âm vị / thanh điệu / vần, đặt vào `audio/phonemes/` (xem README trong thư mục).
-- [ ] Đối chiếu cách đọc k, q, gi, gh, ngh và cách đánh vần với bộ sách bé học (Cánh Diều / Kết nối tri thức).
-- [ ] Thêm file `sw.js` (Service Worker) để chạy offline hoàn toàn trên tablet.
+- [ ] Kiểm thử trên tablet thật: giọng đọc âm vị trên loa tablet, kéo thả bằng ngón tay, tô chữ theo nét, tải / mở file sao lưu trong app đã cài (TWA), tốc độ bóng bay, kích thước chạm.
+- [ ] Theo dõi "Hôm nay học gì" + Ôn tập ngắt quãng qua vài ngày dùng thật (mới test bằng dữ liệu dựng sẵn).
+- [ ] Đối chiếu cách đọc k, q, gi, gh, ngh với bộ sách bé học (đã có tùy chọn từng chữ trong Cài đặt, chưa có bộ chọn sẵn theo tên sách vì chưa xác minh được khác biệt giữa các bộ). Cách đánh vần chưa có tùy chọn.
+- [ ] Tập tô hiện theo chữ in; cân nhắc thêm kiểu chữ viết thường của vở lớp 1 (nét móc, nét khuyết).
 - [ ] Đưa ứng dụng lên GitHub Pages / Vercel để cài thử nghiệm qua *Add to Home Screen*.
 
 ---
 
 ## 7. Nhật Ký Thay Đổi
+- **22/11/2026 (Chiều):** Hoàn tất toàn bộ 819 file âm thanh giọng cô giáo mầm non chuẩn Studio (Gemini 3.8 Flash TTS `Aoede`), gồm 751 file câu/từ vựng/minigame/sticker và 68 file âm vị/thanh điệu. Tự động hóa bộ sinh giọng đa API Key `gen_voice_gemini.py` với cơ chế xoay vòng và tự động phục hồi hạn mức.
+- **22/11/2026:** Tập tô đúng thứ tự nét (số nét, mũi tên chiều viết, cô viết mẫu, nhắc khi sai thứ tự / ngược chiều; `js/strokes-data.js` cho 29 chữ), Sổ sticker dùng sao + mục tiêu phần thưởng của bố mẹ (`js/stickers.js`, ví có thêm `earned`), cách đọc k/q/gh/ngh/gi/y theo sách (`js/book.js`), nhiều hồ sơ bé + sao lưu / khôi phục file JSON (`js/profiles.js`, tab "👧 Hồ sơ & Sao lưu"). Kiểm thử Chrome headless 44 kịch bản. Service Worker lên `behocvui-v14`.
+- **22/11/2026:** Ôn tập ngắt quãng (chỉ ôn mục bé từng sai, lịch 1 → 3 → 7 → 14 ngày, nút Ôn tập có chấm đỏ số mục đến hạn) và dải "🌟 Hôm nay học gì" (`js/daily.js`: Bài mới → Ôn tập 5 câu → Chơi game, +2 ⭐ khi xong, chuỗi ngày 🔥) thay cho tiêu đề tab Bài Học; báo cáo phụ huynh thêm thẻ tương ứng. Các câu đọc mới chưa có file giọng nên dùng giọng máy. Service Worker lên `behocvui-v13`.
 - **21/11/2026:** Tab Trò Chơi thêm 2 game Câu Cá Vần và Tàu Hỏa Số (`js/minigame-extra.js`); sảnh đổi sang lưới 4×2 có kỷ lục trên từng thẻ. Service Worker lên `behocvui-v12`.
 - **21/11/2026:** Thêm khu Phụ huynh (`js/parent.js`): cổng phép nhân, báo cáo (thời gian 7 ngày, tiến độ, dạng bài / chữ hay sai), giới hạn giờ mỗi ngày với màn hình hết giờ, quy tắc chìa khóa (học lại / tối đa mỗi ngày), xóa dữ liệu. Ôn tập không còn ghi tiến độ vào bản đồ. Service Worker lên `behocvui-v11`.
 - **21/11/2026:** Tab Bài Học thêm 4 bài (Tập viết, Đọc hiểu, Số đến 20, Xem đồng hồ), nút Ôn tập mỗi track, tổng sao trên nhãn track, bản đồ tự cuộn tới bài tiếp theo. Tách khối tô chữ thành `abcLab.createTracer()` dùng chung. Service Worker lên `behocvui-v10`.

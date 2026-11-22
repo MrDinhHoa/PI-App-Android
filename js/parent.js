@@ -5,13 +5,18 @@
   const TICK_SEC = 5;
   const KEEP_DAYS = 60;
 
-  const DEFAULTS = { limitMin: 0, replayKeys: true, keysPerDay: 0 };
+  // reading: cách đọc một số chữ theo sách của bé (js/book.js), ví dụ { k: 'cờ' }
+  const DEFAULTS = { limitMin: 0, replayKeys: true, keysPerDay: 0, reading: {} };
   let data = { settings: { ...DEFAULTS }, days: {}, stats: {}, misses: {} };
   try {
     const saved = JSON.parse(localStorage.getItem(STORE_KEY));
     if (saved) data = { ...data, ...saved, settings: { ...DEFAULTS, ...(saved.settings || {}) } };
   } catch (e) { /* ignore */ }
-  const save = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(data)); } catch (e) { /* ignore */ } };
+  // không ghi khi đang đổi hồ sơ / khôi phục (dữ liệu trên máy đã là của bé khác)
+  const save = () => {
+    if (window.profiles && window.profiles.switching) return;
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(data)); } catch (e) { /* ignore */ }
+  };
 
   const pad = n => String(n).padStart(2, '0');
   const dayKey = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -154,6 +159,7 @@
     pnTabs.forEach(t => t.classList.toggle('active', t.dataset.tab === pnTab));
     pnBody.innerHTML = '';
     if (pnTab === 'report') renderReport();
+    else if (pnTab === 'profiles') renderProfiles();
     else renderSettings();
   }
 
@@ -209,6 +215,42 @@
       const weak = done.filter(l => prog[l.id].stars <= 1).map(l => l.title);
       if (weak.length) p.appendChild(el('div', 'pn-note', `Bài nên học lại (1⭐): ${weak.join(', ')}`));
     });
+
+    // --- sao, sticker, mục tiêu phần thưởng ---
+    if (window.stickerBook && window.wallet) {
+      const sc = card('⭐ Sao & phần thưởng');
+      const st = window.stickerBook.stats();
+      sc.appendChild(el('div', 'pn-note', `Tổng sao đã kiếm: ${window.wallet.earned} ⭐ · Đang có: ${window.wallet.stars} ⭐ · Sticker: ${st.have}/${st.total} (mỗi gói ${window.stickerBook.PACK_PRICE} ⭐)`));
+      const g = window.stickerBook.getGoal();
+      sc.appendChild(el('div', 'pn-note', g
+        ? (g.reached ? `🎉 Bé đã đạt mục tiêu "${g.text}" (${g.target} ⭐). Bố mẹ trao thưởng rồi bấm "Đã trao thưởng" trong Cài đặt nhé.`
+          : `🎁 Mục tiêu "${g.text}": ${g.progress}/${g.target} ⭐`)
+        : 'Chưa đặt mục tiêu phần thưởng (đặt trong Cài đặt).'));
+    }
+
+    // --- buổi học mỗi ngày + ôn tập ngắt quãng ---
+    const dp = window.dailyPlan && window.dailyPlan.summary();
+    const rv = window.lessons && window.lessons.reviewSummary && window.lessons.reviewSummary();
+    if (dp || rv) {
+      const c = card('🌟 Buổi học mỗi ngày & Ôn tập');
+      if (dp) {
+        const mark = ok => (ok ? '✅' : '⬜');
+        const doneSteps = Object.values(dp.steps).filter(Boolean).length;
+        c.appendChild(el('div', 'pn-note',
+          `Hôm nay: ${doneSteps}/3 bước · ${mark(dp.steps.lesson)} ${dp.replay ? 'Học lại' : 'Bài mới'} "${dp.lessonTitle}" · ${mark(dp.steps.review)} Ôn tập · ${mark(dp.steps.game)} Chơi game`));
+        c.appendChild(el('div', 'pn-note', `Chuỗi ngày học đủ: 🔥 ${dp.streak} ngày · Tổng số ngày học đủ: ${dp.totalDays}`));
+      }
+      if (rv) {
+        c.appendChild(el('div', 'pn-note', rv.tracked
+          ? `Đang theo dõi ${rv.tracked} chỗ bé từng sai (ôn lại sau 1, 3, 7, 14 ngày cho đến khi thuộc). Đến hạn ôn hôm nay: ${rv.due}.`
+          : 'Chưa có chỗ nào cần ôn lại.'));
+        if (rv.due) {
+          const chips = el('div', 'pn-chips');
+          rv.dueLabels.slice(0, 12).forEach(x => chips.appendChild(el('span', 'pn-chip', x)));
+          c.appendChild(chips);
+        }
+      }
+    }
 
     // --- dạng bài hay sai ---
     const w = card('🧐 Dạng bài bé hay sai');
@@ -270,6 +312,65 @@
     k.appendChild(optionRow('Tối đa mỗi ngày', [0, 3, 5, 10], s.keysPerDay, v => (v ? `${v} chìa` : 'Không giới hạn'), v => { s.keysPerDay = v; }));
     k.appendChild(el('div', 'pn-note', `Bé đang có ${window.wallet ? window.wallet.keys : 0} 🔑 · Mỗi lượt chơi 2 phút tốn 1 🔑.`));
 
+    // --- phần thưởng ngoài đời do bố mẹ đặt (js/stickers.js) ---
+    if (window.stickerBook) {
+      const gc = card('🎁 Phần thưởng của bố mẹ');
+      const g = window.stickerBook.getGoal();
+      if (g) {
+        gc.appendChild(el('div', 'pn-note', g.reached
+          ? `🎉 Bé đã đủ ${g.target} ⭐ cho "${g.text}"!`
+          : `Đang thực hiện: "${g.text}" · ${g.progress}/${g.target} ⭐ (tính sao bé kiếm thêm từ lúc đặt, tiêu sao không bị trừ).`));
+        const btns = el('div', 'pn-btns');
+        const done = el('button', 'action-btn', g.reached ? '✅ Đã trao thưởng' : '✅ Kết thúc mục tiêu');
+        done.addEventListener('click', () => { window.stickerBook.clearGoal(); renderPanel(); });
+        btns.appendChild(done);
+        gc.appendChild(btns);
+      } else {
+        const input = el('input', 'pn-input');
+        input.type = 'text';
+        input.maxLength = 40;
+        input.placeholder = 'Ví dụ: Đi công viên, mua truyện tranh';
+        gc.appendChild(input);
+        let target = 50;
+        const opts = el('div', 'pn-opts');
+        [30, 50, 100, 200].forEach(v => {
+          const b = el('button', `pn-opt${v === target ? ' active' : ''}`, `${v} ⭐`);
+          b.addEventListener('click', () => {
+            target = v;
+            opts.querySelectorAll('.pn-opt').forEach(x => x.classList.toggle('active', x === b));
+          });
+          opts.appendChild(b);
+        });
+        gc.appendChild(opts);
+        const setBtn = el('button', 'action-btn', '🎯 Đặt mục tiêu');
+        setBtn.addEventListener('click', () => {
+          if (!input.value.trim()) { input.focus(); return; }
+          window.stickerBook.setGoal(input.value, target);
+          renderPanel();
+        });
+        gc.appendChild(setBtn);
+        gc.appendChild(el('div', 'pn-note', 'Bé thấy thanh tiến độ trong Sổ sticker (chạm ⭐ trên đầu màn hình). Đủ sao, cô sẽ nhắc bé nhờ bố mẹ trao thưởng.'));
+      }
+    }
+
+    // --- cách đọc theo sách (js/book.js) ---
+    if (window.bookReading) {
+      const bc = card('📖 Cách đọc theo sách của bé');
+      bc.appendChild(el('div', 'pn-note', 'Mặc định là cách đọc phổ biến trong SGK lớp 1 hiện hành. Mở trang bảng chữ cái trong sách của bé để đối chiếu, chữ nào khác thì chọn lại. Đổi xong app tải lại.'));
+      const reading = s.reading || {};
+      window.bookReading.OPTIONS.forEach(o => {
+        const val = reading[o.letter] || o.default;
+        bc.appendChild(optionRow(o.label, o.choices, val, v => `"${v}"`, v => {
+          const next = { ...reading };
+          if (v === o.default) delete next[o.letter];
+          else next[o.letter] = v;
+          s.reading = next;
+          save();
+          setTimeout(() => location.reload(), 150);
+        }));
+      });
+    }
+
     const r = card('🗑️ Dữ liệu');
     const btnStats = el('button', 'action-btn secondary', 'Xóa báo cáo');
     btnStats.addEventListener('click', () => {
@@ -292,6 +393,119 @@
     const btns = el('div', 'pn-btns');
     btns.append(btnStats, btnAll);
     r.appendChild(btns);
+  }
+
+  // ==================== HỒ SƠ CÁC BÉ + SAO LƯU (js/profiles.js) ====================
+  function renderProfiles() {
+    const PR = window.profiles;
+    if (!PR) return;
+    const c = card('👧 Hồ sơ các bé');
+    c.appendChild(el('div', 'pn-note', 'Mỗi bé có tiến độ, sao, chìa khóa, sticker, báo cáo và cài đặt riêng.'));
+    PR.list.forEach(p => {
+      const row = el('div', `pn-profile${p.id === PR.activeId ? ' active' : ''}`);
+      row.append(el('span', 'pn-profile-avatar', p.avatar), el('span', 'pn-profile-name', p.name));
+      if (p.id === PR.activeId) {
+        row.appendChild(el('span', 'pn-profile-tag', 'Đang học'));
+        const edit = el('button', 'pn-opt', '✏️ Đổi tên');
+        edit.addEventListener('click', () => {
+          const name = prompt('Tên của bé:', p.name);
+          if (name && name.trim()) { PR.update(p.id, { name }); renderPanel(); }
+        });
+        row.appendChild(edit);
+      } else {
+        const go = el('button', 'pn-opt active', '▶ Chuyển sang');
+        go.addEventListener('click', () => PR.switchTo(p.id));
+        const del = el('button', 'pn-opt', '🗑️');
+        del.title = 'Xóa hồ sơ';
+        del.addEventListener('click', () => {
+          if (!confirm(`Xóa hồ sơ "${p.name}" cùng toàn bộ tiến độ của bé? Không thể hoàn tác.`)) return;
+          PR.remove(p.id);
+          PR.renderBadge();
+          renderPanel();
+        });
+        row.append(go, del);
+      }
+      c.appendChild(row);
+    });
+    if (PR.list.length > 1) {
+      // đổi hình đại diện của bé đang học
+      const av = el('div', 'pn-opts');
+      PR.AVATARS.forEach(a => {
+        const b = el('button', `pn-opt pn-avatar${a === PR.current().avatar ? ' active' : ''}`, a);
+        b.addEventListener('click', () => { PR.update(PR.activeId, { avatar: a }); renderPanel(); });
+        av.appendChild(b);
+      });
+      c.appendChild(el('div', 'pn-set-label', 'Hình của bé đang học'));
+      c.appendChild(av);
+    }
+
+    const add = card('➕ Thêm bé');
+    const input = el('input', 'pn-input');
+    input.type = 'text';
+    input.maxLength = 20;
+    input.placeholder = 'Tên bé';
+    add.appendChild(input);
+    let avatar = PR.AVATARS[PR.list.length % PR.AVATARS.length];
+    const avs = el('div', 'pn-opts');
+    PR.AVATARS.forEach(a => {
+      const b = el('button', `pn-opt pn-avatar${a === avatar ? ' active' : ''}`, a);
+      b.addEventListener('click', () => {
+        avatar = a;
+        avs.querySelectorAll('.pn-opt').forEach(x => x.classList.toggle('active', x === b));
+      });
+      avs.appendChild(b);
+    });
+    add.appendChild(avs);
+    const addBtn = el('button', 'action-btn', '➕ Thêm và chuyển sang bé này');
+    addBtn.addEventListener('click', () => {
+      const id = PR.add(input.value, avatar);
+      PR.switchTo(id);
+    });
+    add.appendChild(addBtn);
+
+    const b = card('💾 Sao lưu & khôi phục');
+    b.appendChild(el('div', 'pn-note', 'Dữ liệu chỉ lưu trong trình duyệt của máy này. Xóa dữ liệu trình duyệt, gỡ app hay đổi máy sẽ mất hết. Nên tải file sao lưu thỉnh thoảng (gồm tất cả các bé).'));
+    const btns = el('div', 'pn-btns');
+    const exp = el('button', 'action-btn', '⬇️ Tải file sao lưu');
+    exp.addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(PR.exportAll())], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `be-hoc-vui-${dayKey()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      data.lastBackup = dayKey();
+      save();
+      renderPanel();
+    });
+    const file = el('input');
+    file.type = 'file';
+    file.accept = '.json,application/json';
+    file.style.display = 'none';
+    file.addEventListener('change', () => {
+      const f = file.files && file.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const obj = JSON.parse(reader.result);
+          const names = (obj.list || []).map(p => p.name).join(', ');
+          if (!confirm(`Khôi phục bản sao lưu (${names || 'không rõ'})? Toàn bộ dữ liệu hiện có trên máy sẽ bị thay thế.`)) return;
+          PR.importAll(obj);
+        } catch (err) {
+          alert(`Không đọc được file: ${err.message}`);
+        }
+      };
+      reader.readAsText(f);
+      file.value = '';
+    });
+    const imp = el('button', 'action-btn secondary', '⬆️ Khôi phục từ file');
+    imp.addEventListener('click', () => file.click());
+    btns.append(exp, imp, file);
+    b.appendChild(btns);
+    b.appendChild(el('div', 'pn-note', data.lastBackup ? `Lần tải sao lưu gần nhất: ${data.lastBackup}` : 'Chưa tải bản sao lưu nào.'));
   }
 
   // ==================== NÚT MỞ ====================
