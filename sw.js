@@ -1,4 +1,4 @@
-const CACHE_NAME = 'behocvui-v14';
+const CACHE_NAME = 'behocvui-v18';
 
 const CORE_ASSETS = [
   './',

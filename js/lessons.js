@@ -1175,7 +1175,7 @@
       area.appendChild(choiceRow(ex.options, v => {
         const c = el('button', 'ls-card ls-word', `${v} giờ`);
         c.addEventListener('click', () => {
-          if (v === ex.h) correct(c, [`${numWord(ex.h)} giờ`]);
+          if (v === ex.h) correct(c, [numWord(ex.h), 'giờ']);
           else wrong(c, ['Con nhìn kim ngắn chỉ vào số mấy nhé!']);
         });
         return c;
@@ -1189,12 +1189,12 @@
         const c = el('button', 'ls-card ls-clock-card');
         c.appendChild(window.mathLab.clockSvg(v, 'small'));
         c.addEventListener('click', () => {
-          if (v === ex.h) correct(c, [`${numWord(ex.h)} giờ`]);
-          else wrong(c, [`Đồng hồ này chỉ ${numWord(v)} giờ. Con tìm đồng hồ chỉ ${numWord(ex.h)} giờ nhé!`]);
+          if (v === ex.h) correct(c, [numWord(ex.h), 'giờ']);
+          else wrong(c, ['Đồng hồ này chỉ', numWord(v), 'giờ', 'Con tìm đồng hồ chỉ', numWord(ex.h), 'giờ nhé!']);
         });
         return c;
       }));
-      setPrompt(`Đồng hồ nào chỉ ${ex.h} giờ? 🕐`, [`Đồng hồ nào chỉ ${numWord(ex.h)} giờ?`]);
+      setPrompt(`Đồng hồ nào chỉ ${ex.h} giờ? 🕐`, ['Đồng hồ nào chỉ', numWord(ex.h), 'giờ?']);
     },
 
     // Gộp số

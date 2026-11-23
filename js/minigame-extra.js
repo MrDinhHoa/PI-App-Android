@@ -230,7 +230,7 @@
   }
   const trRule = () => (tr.desc ? 'từ lớn đến bé' : 'từ bé đến lớn');
   function trAnnounce() {
-    audio().speakSequence([`Con xếp số lên toa tàu theo thứ tự ${trRule()} nhé!`], { rate: 0.9 });
+    audio().speakSequence(['Con xếp số lên toa tàu theo thứ tự', trRule(), 'nhé!'], { gap: 140, rate: 0.9 });
   }
 
   function trNewTrain() {
@@ -274,7 +274,7 @@
     if (v !== want) {
       audio().playBoing();
       bounce(box, 'anim-shake', 500);
-      audio().speakSequence([`Chưa đúng rồi! Con tìm số ${tr.desc ? 'lớn' : 'bé'} nhất trong các số còn lại nhé!`], { rate: 0.92 });
+      audio().speakSequence(['Chưa đúng rồi! Con tìm số', tr.desc ? 'lớn nhất' : 'bé nhất', 'trong các số còn lại nhé!'], { gap: 140, rate: 0.92 });
       return;
     }
     box.classList.add('used');

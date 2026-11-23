@@ -33,7 +33,7 @@ VOICE = "Aoede"
 
 STYLES = {
     "khen": "cheerful, loving, smiling warmly, Vietnamese kindergarten teacher praising a 5-year-old child",
-    "day_chu": "clear, warm, engaging, teaching Vietnamese alphabet phonics to children",
+    "day_chu": "warm, expressive, cheerful, engaging Vietnamese kindergarten teacher speaking affectionately to a 5-year-old child, clear pronunciation with lively intonation",
     "dong_vien": "gentle, patient, comforting and reassuring motherly kindergarten teacher",
     "am_vi": ("clear, warm, engaging, teaching Vietnamese alphabet phonics to children; "
               "pronounce exactly this one Vietnamese sound or syllable once, slowly and distinctly, "
@@ -82,13 +82,43 @@ def phoneme_letters():
 def classify(text):
     t = text.strip()
     words = t.split()
-    if len(words) <= 2 and not re.search(r"[.,!?]", t):
-        return "am_vi" if len(words) == 1 else "day_chu"
+    if len(words) <= 1 and len(t) <= 2 and not re.search(r"[.,!?]", t):
+        return "am_vi"
     if COMFORT.search(t):
         return "dong_vien"
     if PRAISE.search(t):
         return "khen"
     return "day_chu"
+
+
+QUESTION_END = re.compile(r"\b(mấy|gì|nào|đâu|bao nhiêu)\b", re.I)
+EXCITE_END = re.compile(r"(nhé|nào|quá|rồi|ơi|lắm)$", re.I)
+
+
+def format_for_tts(text, style, group):
+    t = text.strip()
+    if group == "phonemes" or not t:
+        return t
+    t = t[0].upper() + t[1:]
+    if not t.endswith((".", "!", "?", "…")):
+        low = t.lower()
+        if low.startswith("ai ") or (QUESTION_END.search(t) and ("hỏi" in low or low.startswith(("bên nào", "hình ", "bút ", "tháp ", "bạn nào", "đồng hồ", "mẹ ", "thỏ ", "gà ", "trời ", "bố ", "mèo ", "là số")))):
+            t += "?"
+        elif style in ("khen", "dong_vien") or EXCITE_END.search(t):
+            t += "!"
+        elif len(t.split()) >= 4:
+            t += "."
+    t = re.sub(r"([.!?]\s+)([^\W\d_])", lambda m: m.group(1) + m.group(2).upper(), t)
+    return t
+
+
+def needs_regen_sentence(j, log):
+    if j["group"] != "voice":
+        return False
+    if log.get(j["key"], {}).get("fmt") is True:
+        return False
+    fmt = format_for_tts(j["text"], j["style"], "voice")
+    return len(j["text"].split()) >= 3 or j["style"] in ("khen", "dong_vien") or fmt.endswith(("!", "?", "."))
 
 
 def build_jobs():
@@ -132,7 +162,12 @@ def parse_retry_seconds(msg):
         total = h * 3600 + mins * 60 + s
         if total > 0:
             return total + 120
-    return 4 * 3600 + 120
+    from datetime import datetime, timedelta
+    now = datetime.now()
+    target = now.replace(hour=15, minute=2, second=0, microsecond=0)
+    if target <= now:
+        target += timedelta(days=1)
+    return max(60, int((target - now).total_seconds()))
 
 
 def tts(client, text, style):
@@ -207,6 +242,7 @@ def main():
     ap.add_argument("--text", action="append", help="chỉ sinh câu này")
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--force", action="store_true", help="sinh lại cả file đã có")
+    ap.add_argument("--regen-sentences", action="store_true", help="sinh lại các câu dài/khen/động viên chưa gắn cờ fmt")
     ap.add_argument("--delay", type=float, default=0.5, help="giây nghỉ giữa 2 lần gọi")
     ap.add_argument("--apply", action="store_true", help="chép bản Gemini đè vào audio/voice và audio/phonemes")
     ap.add_argument("--list", action="store_true", help="chỉ in danh sách câu, không gọi API")
@@ -253,6 +289,13 @@ def main():
     exhausted_keys = set()
     current_key_idx = 0
 
+    def next_key(cur):
+        available = [k_idx for k_idx in range(len(clients)) if k_idx not in exhausted_keys]
+        if not available:
+            return cur
+        nxt = [k_idx for k_idx in available if k_idx > cur]
+        return nxt[0] if nxt else available[0]
+
     while True:
         # Tự động nạp lại danh sách công việc mới nhất từ index.json
         jobs = build_jobs()
@@ -263,7 +306,11 @@ def main():
         if args.limit:
             jobs = jobs[:args.limit]
 
-        todo = [j for j in jobs if args.force or not os.path.exists(j["out"])]
+        if args.regen_sentences:
+            todo = [j for j in jobs if needs_regen_sentence(j, log)]
+        else:
+            todo = [j for j in jobs if args.force or not os.path.exists(j["out"])]
+
         if not todo:
             print(f"\n🎉 HOÀN TẤT 100%! Toàn bộ {len(jobs)} file âm thanh giọng Aoede đã được tạo xong!")
             apply()
@@ -271,7 +318,7 @@ def main():
 
         print(f"\n" + "="*60)
         print(f"TIẾN ĐỘ: Đã xong {len(jobs) - len(todo)}/{len(jobs)} câu. Còn {len(todo)} câu cần tạo.")
-        print(f"Đang dùng Key #{current_key_idx + 1} ({keys[current_key_idx][:12]}...)")
+        print(f"Xoay vòng đều qua {len(clients) - len(exhausted_keys)} Key khả dụng (bắt đầu Key #{current_key_idx + 1}).")
         print(f"="*60)
 
         all_keys_exhausted = False
@@ -283,36 +330,43 @@ def main():
             print(f"[{i}/{len(todo)}] [Key #{current_key_idx + 1}] {j['style']:9} {preview}", flush=True)
 
             job_done = False
+            rpm_retries = 0
             while not job_done and len(exhausted_keys) < len(clients):
                 client = clients[current_key_idx]
-                for attempt in range(3):
-                    try:
-                        wav = tts(client, j["text"], j["style"])
-                        wav_to_mp3(wav, j["out"])
-                        log[j["key"]] = {"text": j["text"], "style": j["style"], "time": time.strftime("%Y-%m-%d %H:%M")}
-                        batch_success += 1
-                        job_done = True
-                        break
-                    except Exception as e:
-                        msg = str(e)
-                        is_quota = "per day" in msg.lower() or "perday" in msg.lower()
-                        is_invalid = "401" in msg or "not valid" in msg.lower()
-                        if is_quota or is_invalid:
-                            if is_quota:
-                                wait_seconds = max(wait_seconds, parse_retry_seconds(msg))
-                                print(f"\n[!] Key #{current_key_idx + 1} hết hạn mức ngày.")
-                            else:
-                                print(f"\n[!] Key #{current_key_idx + 1} không hợp lệ (401). Bỏ qua.")
-                            exhausted_keys.add(current_key_idx)
-                            # Tìm key tiếp theo còn hạn mức
-                            available = [k_idx for k_idx in range(len(clients)) if k_idx not in exhausted_keys]
-                            if available:
-                                current_key_idx = available[0]
-                                print(f"👉 Tự động chuyển sang Key #{current_key_idx + 1} ({keys[current_key_idx][:12]}...)!")
+                try:
+                    wav = tts(client, format_for_tts(j["text"], j["style"], j["group"]), j["style"])
+                    wav_to_mp3(wav, j["out"])
+                    log[j["key"]] = {
+                        "text": j["text"],
+                        "style": j["style"],
+                        "fmt": True,
+                        "time": time.strftime("%Y-%m-%d %H:%M"),
+                    }
+                    batch_success += 1
+                    job_done = True
+                    current_key_idx = next_key(current_key_idx)
+                except Exception as e:
+                    msg = str(e)
+                    is_quota = "per day" in msg.lower() or "perday" in msg.lower()
+                    is_invalid = "401" in msg or "not valid" in msg.lower() or "api_key_invalid" in msg.lower()
+                    if is_quota or is_invalid:
+                        if is_quota:
+                            wait_seconds = max(wait_seconds, parse_retry_seconds(msg))
+                            print(f"\n[!] Key #{current_key_idx + 1} hết hạn mức ngày.")
+                        else:
+                            print(f"\n[!] Key #{current_key_idx + 1} không hợp lệ (401). Bỏ qua.")
+                        exhausted_keys.add(current_key_idx)
+                        if len(exhausted_keys) < len(clients):
+                            current_key_idx = next_key(current_key_idx)
+                            print(f"👉 Tự động chuyển sang Key #{current_key_idx + 1} ({keys[current_key_idx][:12]}...)!")
+                    else:
+                        rpm_retries += 1
+                        print(f"   [Key #{current_key_idx + 1}] tạm lỗi/RPM (lần {rpm_retries}), nghỉ 2s đổi key: {msg[:90]}", flush=True)
+                        time.sleep(2)
+                        current_key_idx = next_key(current_key_idx)
+                        if rpm_retries >= len(clients) * 3:
+                            print(f"   [!] Bỏ qua tạm câu này sau {rpm_retries} lần thử.")
                             break
-                        wait = 4 * (attempt + 1)
-                        print(f"   thử lại ({attempt+1}/3) sau {wait}s: {msg[:100]}")
-                        time.sleep(wait)
 
             if len(exhausted_keys) >= len(clients):
                 all_keys_exhausted = True

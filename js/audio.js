@@ -199,15 +199,18 @@ class KidsAudio {
 
   // ==================== RECORDED VOICE & PHONEME CLIPS ====================
   loadClipIndex() {
-    if (!window.fetch) return;
-    fetch('audio/phonemes/index.json')
+    if (!window.fetch) {
+      this._indexReady = Promise.resolve();
+      return;
+    }
+    const p1 = fetch('audio/phonemes/index.json')
       .then(r => (r.ok ? r.json() : []))
       .then(list => {
         if (Array.isArray(list)) list.forEach(k => this.clips.add(k));
       })
       .catch(() => {});
 
-    fetch('audio/voice/index.json')
+    const p2 = fetch('audio/voice/index.json')
       .then(r => (r.ok ? r.json() : {}))
       .then(map => {
         if (map && typeof map === 'object' && !Array.isArray(map)) {
@@ -218,6 +221,8 @@ class KidsAudio {
         }
       })
       .catch(() => {});
+
+    this._indexReady = Promise.all([p1, p2]);
   }
 
   resolveClipUrl(part) {
@@ -237,12 +242,12 @@ class KidsAudio {
       if (this._cancelClip) {
         const prev = this._cancelClip;
         this._cancelClip = null;
-        prev();
+        prev(true);
       }
       const clip = new Audio(url);
       this.currentClip = clip;
       let done = false;
-      const finish = () => {
+      const finish = (ok = true) => {
         if (done) return;
         done = true;
         if (this.currentClip === clip) this.currentClip = null;
@@ -250,12 +255,12 @@ class KidsAudio {
         try {
           clip.pause();
         } catch (_) {}
-        resolve();
+        resolve(ok);
       };
       this._cancelClip = finish;
-      clip.onended = finish;
-      clip.onerror = finish;
-      clip.play().catch(finish);
+      clip.onended = () => finish(true);
+      clip.onerror = () => finish(false);
+      clip.play().catch(() => finish(false));
     });
   }
 
@@ -264,14 +269,18 @@ class KidsAudio {
   }
 
   // Voice narration in Vietnamese preschool teacher style for 5yo
-  speak(text) {
+  async speak(text) {
     this.seqToken = (this.seqToken || 0) + 1; // interrupt any running sequence
+    const token = this.seqToken;
     this.stopSpeech();
+    if (this._indexReady) await this._indexReady;
+    if (token !== this.seqToken) return;
+    if (!this.normalizeText(text)) return;
 
     const url = this.resolveClipUrl({ text });
     if (url) {
-      this.playUrl(url);
-      return;
+      const ok = await this.playUrl(url);
+      if (ok || token !== this.seqToken) return;
     }
     this.speakOnce(text, 0.88);
   }
@@ -301,10 +310,14 @@ class KidsAudio {
   }
 
   // part: "text" or { text, clip }
-  sayPart(part, rate) {
-    const p = typeof part === 'string' ? { text: part } : part;
+  async sayPart(part, rate) {
+    const p = typeof part === 'string' ? { text: part } : (part || {});
     const url = this.resolveClipUrl(p);
-    if (url) return this.playUrl(url);
+    if (url) {
+      const ok = await this.playUrl(url);
+      if (ok) return;
+    }
+    if (!p.clip && !this.normalizeText(p.text)) return;
     return this.speakOnce(p.text, rate);
   }
 
@@ -315,6 +328,8 @@ class KidsAudio {
     this.seqToken = (this.seqToken || 0) + 1;
     const token = this.seqToken;
     this.stopSpeech();
+    if (this._indexReady) await this._indexReady;
+    if (token !== this.seqToken) return false;
     const wait = ms => new Promise(r => setTimeout(r, ms));
     await wait(80);
 

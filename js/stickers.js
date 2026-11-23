@@ -106,9 +106,12 @@
       g.appendChild(el('span', 'sb-goal-num', `${got}/${goal.target}⭐`));
       g.onclick = () => {
         audio().playPop();
-        audio().speak(goal.reached
-          ? `Con đã đạt mục tiêu rồi! Con nhờ bố mẹ thưởng ${goal.text} nhé!`
-          : `Con cố gắng thêm ${goal.target - got} ngôi sao nữa để được ${goal.text} nhé!`);
+        audio().speakSequence(
+          goal.reached
+            ? ['Con đã đạt mục tiêu rồi! Con nhờ bố mẹ thưởng nhé!']
+            : ['Con cố gắng thêm', String(goal.target - got), 'ngôi sao nữa nhé!'],
+          { gap: 140, rate: 0.9 }
+        );
       };
     }
     g.classList.toggle('is-hidden', !goal);
@@ -158,7 +161,7 @@
       btn.classList.remove('anim-shake');
       void btn.offsetWidth;
       btn.classList.add('anim-shake');
-      audio().speak(`Con cần ${PACK_PRICE} ngôi sao để mở gói. Con học thêm để có sao nhé!`);
+      audio().speakSequence(['Con cần', String(PACK_PRICE), 'ngôi sao để mở gói. Con học thêm để có sao nhé!'], { gap: 140, rate: 0.9 });
       return;
     }
     busy = true;
@@ -179,7 +182,7 @@
     reveal.classList.add('show');
     audio().playCelebration();
     if (window.spawnConfetti) window.spawnConfetti();
-    await audio().speakSequence(['Con được', got.name, '!'], { gap: 120, rate: 0.9 });
+    await audio().speakSequence(['Con được', got.name], { gap: 120, rate: 0.9 });
     await sleep(500);
     reveal.classList.add('fly');
     await sleep(450);
@@ -192,7 +195,7 @@
     const theme = THEMES.find(t => t.key === got.theme);
     if (theme.items.every(([e]) => book.have[e])) {
       audio().playCelebration();
-      audio().speak(`Hoan hô! Con đã sưu tầm đủ trang ${theme.name} rồi!`);
+      audio().speakSequence(['Hoan hô! Con đã sưu tầm đủ trang', theme.name, 'rồi!'], { gap: 140, rate: 0.9 });
     }
     busy = false;
   }
@@ -210,7 +213,7 @@
       checkGoal();
       audio().playCelebration();
       if (window.spawnConfetti) window.spawnConfetti();
-      audio().speak(`Hoan hô! Con đã đủ ${goal.target} ngôi sao! Con nhờ bố mẹ thưởng ${goal.text} nhé!`);
+      audio().speak('Hoan hô! Con đã đủ ngôi sao! Con nhờ bố mẹ thưởng nhé!');
     } else {
       audio().speak(window.wallet.stars >= PACK_PRICE
         ? 'Sổ sticker của con đây! Con chạm nút mở gói để nhận sticker mới nhé!'

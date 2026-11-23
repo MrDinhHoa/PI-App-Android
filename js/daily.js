@@ -98,8 +98,7 @@
       audio().speak('Con đã học xong buổi hôm nay rồi! Mai mình học tiếp nhé!');
       return;
     }
-    const lesson = api().lessonById(data.lessonId);
-    audio().speak(`Hôm nay con học bài ${lesson ? lesson.title : ''}, ôn tập năm câu, rồi chơi một trò chơi nhé!`);
+    audio().speak('Hôm nay con học bài mới, ôn tập năm câu, rồi chơi một trò chơi nhé!');
   }
 
   function streak() {
@@ -184,10 +183,10 @@
     audio().playCelebration();
     if (window.spawnConfetti) window.spawnConfetti();
     const st = streak();
-    audio().speakSequence([
-      'Con đã hoàn thành buổi học hôm nay rồi! Cô tặng con hai ngôi sao!',
-      st >= 2 ? `Con đã học đều ${st} ngày liền, giỏi quá!` : 'Mai mình học tiếp nhé!'
-    ], { gap: 260, rate: 0.9 });
+    const parts = ['Con đã hoàn thành buổi học hôm nay rồi! Cô tặng con hai ngôi sao!'];
+    if (st >= 2) parts.push('Con đã học đều', String(st), 'ngày liền, giỏi quá!');
+    else parts.push('Mai mình học tiếp nhé!');
+    audio().speakSequence(parts, { gap: 260, rate: 0.9 });
     return true;
   }
 

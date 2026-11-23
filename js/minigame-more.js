@@ -199,7 +199,7 @@
     rsMoveHero(start, -10);
     void hero.offsetWidth;
     hero.style.transition = '';
-    rsAnnounce([`Giúp ${pet.name} qua sông nhé!`]);
+    rsAnnounce(['Giúp', pet.name, 'qua sông nhé!']);
   }
 
   function rsShowTarget() {
@@ -243,7 +243,7 @@
         rs.score++;
         rsScore.textContent = rs.score;
         celebrate();
-        audio().speakSequence([`Con đã cứu được ${rs.pet.name}! Con giỏi quá!`], { rate: 0.9 }).then(() => {
+        audio().speakSequence(['Con đã cứu được', rs.pet.name, 'Con giỏi quá!'], { gap: 150, rate: 0.9 }).then(() => {
           setTimeout(() => { if (token === rs.token && rsTimer.running) rsNewCrossing(); }, 300);
         });
       }, 500);
@@ -303,7 +303,7 @@
     const parts = ['Con mua giúp mẹ'];
     mk.order.forEach((o, i) => {
       if (i > 0) parts.push('và');
-      parts.push(`${numWord(o.n)} ${o.p.name}`);
+      parts.push(numWord(o.n), o.p.name);
     });
     parts.push('nhé!');
     return parts;
@@ -367,7 +367,7 @@
     audio().playPop();
     bounce(node, 'anim-jump', 500);
     mkRenderBasket();
-    audio().speakSequence([`${numWord(mkCount(p))} ${p.name}`], { rate: 0.9 });
+    audio().speakSequence([numWord(mkCount(p)), p.name], { gap: 120, rate: 0.9 });
   }
 
   function mkRemove(i) {
@@ -376,7 +376,7 @@
     mk.basket.splice(i, 1);
     audio().playBoing();
     mkRenderBasket();
-    audio().speakSequence([`Bỏ ra một ${p.name}. Còn ${numWord(mkCount(p))} ${p.name}`], { rate: 0.9 });
+    audio().speakSequence(['Bỏ ra một', p.name, 'Còn', numWord(mkCount(p)), p.name], { gap: 140, rate: 0.9 });
   }
 
   function mkPay() {
@@ -387,20 +387,20 @@
       return;
     }
     // tìm lỗi đầu tiên để nhắc bé
-    let hint = null;
+    let hintParts = null;
     for (const o of mk.order) {
       const have = mkCount(o.p);
-      if (have < o.n) { hint = `Con mới có ${numWord(have)} ${o.p.name}. Mẹ cần ${numWord(o.n)} ${o.p.name}. Con lấy thêm nhé!`; break; }
-      if (have > o.n) { hint = `Con lấy ${numWord(have)} ${o.p.name}, thừa rồi! Mẹ chỉ cần ${numWord(o.n)} thôi. Con chạm vào giỏ để bỏ bớt nhé!`; break; }
+      if (have < o.n) { hintParts = ['Con mới có', numWord(have), o.p.name, 'Mẹ cần', numWord(o.n), o.p.name, 'Con lấy thêm nhé!']; break; }
+      if (have > o.n) { hintParts = ['Con lấy', numWord(have), o.p.name, 'thừa rồi! Mẹ chỉ cần', numWord(o.n), 'thôi. Con chạm vào giỏ để bỏ bớt nhé!']; break; }
     }
-    if (!hint) {
+    if (!hintParts) {
       const extra = mk.basket.find(p => !mk.order.some(o => o.p === p));
-      if (extra) hint = `Mẹ không mua ${extra.name}. Con chạm vào ${extra.name} trong giỏ để bỏ ra nhé!`;
+      if (extra) hintParts = ['Mẹ không mua', extra.name, 'Con chạm vào', extra.name, 'trong giỏ để bỏ ra nhé!'];
     }
-    if (hint) {
+    if (hintParts) {
       audio().playBoing();
       bounce(mkBasket, 'anim-shake', 500);
-      audio().speakSequence([hint], { rate: 0.9 });
+      audio().speakSequence(hintParts, { gap: 140, rate: 0.9 });
       return;
     }
     mk.lock = true;
@@ -544,7 +544,7 @@
     ptPalette.querySelectorAll('.pt-crayon').forEach(x => x.classList.toggle('selected', x === node));
     audio().playPop();
     ptHint.textContent = `Bút ${c.name} số ${c.n}: tô vào các ô số ${c.n} nhé!`;
-    audio().speakSequence([`${c.name}, số ${numWord(c.n)}`], { rate: 0.9 });
+    audio().speakSequence([c.name, 'số', numWord(c.n)], { gap: 120, rate: 0.9 });
   }
 
   function ptNewPicture() {
@@ -587,7 +587,7 @@
     ptCanvas.appendChild(svg);
     pt.left = pt.regions.length;
     ptHint.textContent = `Tô màu ${pic.name}: chọn bút màu rồi chạm vào ô cùng số nhé! 🖍️`;
-    audio().speakSequence([`Mình cùng tô màu ${pic.name} nhé! Con chọn bút màu, rồi tô vào ô có cùng số.`], { rate: 0.9 });
+    audio().speakSequence(['Mình cùng tô màu', pic.name, 'nhé! Con chọn bút màu, rồi tô vào ô có cùng số.'], { gap: 140, rate: 0.9 });
   }
 
   function ptTap(region) {
@@ -602,7 +602,7 @@
       audio().playBoing();
       bounce(region.label, 'pt-blink', 900);
       const want = PT_COLORS[region.n];
-      audio().speakSequence([`Ô này là số ${numWord(region.n)}. Con chọn bút số ${numWord(region.n)}, ${want.name} nhé!`], { rate: 0.9 });
+      audio().speakSequence(['Ô này là số', numWord(region.n), 'Con chọn bút số', numWord(region.n), want.name, 'nhé!'], { gap: 130, rate: 0.9 });
       bounce(want.node, 'anim-jump', 600);
       return;
     }
@@ -618,7 +618,7 @@
     ptScore.textContent = pt.score;
     celebrate();
     const token = pt.token;
-    audio().speakSequence([`Bức tranh ${pt.pic.name} đẹp quá! Con giỏi quá!`], { rate: 0.9 }).then(() => {
+    audio().speakSequence(['Bức tranh', pt.pic.name, 'đẹp quá! Con giỏi quá!'], { gap: 150, rate: 0.9 }).then(() => {
       setTimeout(() => { if (token === pt.token && ptTimer.running) ptNewPicture(); }, 900);
     });
   }

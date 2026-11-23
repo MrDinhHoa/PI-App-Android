@@ -180,10 +180,10 @@
         const name = item.name;
         if (isAdd) {
           setPrompt(`Có ${a} ${name}, thêm ${b} ${name}. Có tất cả mấy ${name}?`,
-            ['Có', vnNum(a), name, 'thêm', vnNum(b), name, 'Có tất cả mấy', name, '?']);
+            ['Có', vnNum(a), name, 'thêm', vnNum(b), name, 'Có tất cả mấy', name]);
         } else {
           setPrompt(`Có ${a} ${name}, bớt đi ${b} ${name}. Còn lại mấy ${name}?`,
-            ['Có', vnNum(a), name, 'bớt đi', vnNum(b), name, 'Còn lại mấy', name, '?']);
+            ['Có', vnNum(a), name, 'bớt đi', vnNum(b), name, 'Còn lại mấy', name]);
         }
       }
     },
@@ -214,7 +214,7 @@
             slot.classList.add('solved');
             correct(c, [after ? 'Số liền sau của số' : 'Số liền trước của số', vnNum(n), 'là số', vnNum(ans)]);
           } else {
-            wrong(c, [`Chưa đúng rồi! Con đếm ${after ? 'tiếp' : 'lùi'} từ số`, vnNum(n), 'nhé!']);
+            wrong(c, [after ? 'Chưa đúng rồi! Con đếm tiếp từ số' : 'Chưa đúng rồi! Con đếm lùi từ số', vnNum(n), 'nhé!']);
           }
         })));
         setPrompt(after ? `Số liền sau của ${n} là số mấy?` : `Số liền trước của ${n} là số mấy?`,
@@ -265,9 +265,10 @@
           setTimeout(() => formula.classList.remove('is-hidden-soft'), 300);
         };
 
-        const s1 = `Có ${vnNum(a)} ${s.name} ${s.place}.`;
-        const s2 = isAdd ? `Có thêm ${vnNum(b)} ${s.name} ${s.come}.` : `${vnNum(b)} ${s.name} ${s.go}.`;
-        const q = isAdd ? `Hỏi có tất cả mấy ${s.name}?` : `Hỏi còn lại mấy ${s.name}?`;
+        const s1Parts = ['Có', vnNum(a), s.name, s.place];
+        const s2Parts = isAdd ? ['Có thêm', vnNum(b), s.name, s.come] : [vnNum(b), s.name, s.go];
+        const qParts = isAdd ? ['Hỏi có tất cả mấy', s.name] : ['Hỏi còn lại mấy', s.name];
+        const voiceParts = [...s1Parts, ...s2Parts, ...qParts];
         const token = st.token;
 
         area.appendChild(choiceRow(numChoices(ans, 0, max, 3), v => numCard(v, c => {
@@ -277,15 +278,16 @@
             slot.classList.add('solved');
             correct(c, [vnNum(a), isAdd ? 'cộng' : 'trừ', vnNum(b), 'bằng', vnNum(ans)]);
           } else {
-            wrong(c, [isAdd ? `Chưa đúng rồi! Con đếm tất cả các ${s.name} nhé!` : `Chưa đúng rồi! Con đếm các ${s.name} còn ở lại nhé!`]);
+            wrong(c, isAdd ? ['Chưa đúng rồi! Con đếm tất cả các', s.name, 'nhé!'] : ['Chưa đúng rồi! Con đếm các', s.name, 'còn ở lại nhé!']);
           }
         })));
 
-        const text = `Có ${a} ${s.name} ${s.place}. ${isAdd ? `Có thêm ${b} ${s.name} ${s.come}.` : `${b} ${s.name} ${s.go}.`} ${q}`;
-        setPrompt(text, [s1, s2, q], () => {
-          audio().speakSequence([s1, s2, q], {
-            gap: 500, rate: 0.85,
-            onStep: i => { if (i === 2 && token === st.token) act(); }
+        const qText = isAdd ? `Hỏi có tất cả mấy ${s.name}?` : `Hỏi còn lại mấy ${s.name}?`;
+        const text = `Có ${a} ${s.name} ${s.place}. ${isAdd ? `Có thêm ${b} ${s.name} ${s.come}.` : `${b} ${s.name} ${s.go}.`} ${qText}`;
+        setPrompt(text, voiceParts, () => {
+          audio().speakSequence(voiceParts, {
+            gap: 180, rate: 0.85,
+            onStep: i => { if (i === s1Parts.length + s2Parts.length && token === st.token) act(); }
           });
         });
       }
@@ -320,13 +322,13 @@
             }
           }
           b.addEventListener('click', () => {
-            if (size === target) correct(b, [`${thing} này ${word}!`]);
-            else wrong(b, [`Chưa đúng rồi! Con so sánh thật kỹ, tìm ${thing.toLowerCase()} ${word} nhé!`]);
+            if (size === target) correct(b, [thing, 'này', word]);
+            else wrong(b, ['Chưa đúng rồi! Con so sánh thật kỹ, tìm', thing.toLowerCase(), word, 'nhé!']);
           });
           wrap.appendChild(b);
         });
         area.appendChild(wrap);
-        setPrompt(`${thing} nào ${word}? Bé chạm vào nhé! ${isLong ? '✏️' : '🧱'}`, [`${thing} nào ${word}? Con chạm vào nhé!`]);
+        setPrompt(`${thing} nào ${word}? Bé chạm vào nhé! ${isLong ? '✏️' : '🧱'}`, [thing, 'nào', word, 'Con chạm vào nhé!']);
       }
     },
 
@@ -343,7 +345,7 @@
           area.appendChild(choiceRow(opts, v => {
             const b = el('button', 'mt-card mt-word', `${v} giờ`);
             b.addEventListener('click', () => {
-              if (v === h) correct(b, [`${vnNum(h)} giờ`]);
+              if (v === h) correct(b, [vnNum(h), 'giờ']);
               else wrong(b, hint);
             });
             return b;
@@ -355,12 +357,12 @@
             const b = el('button', 'mt-card mt-clock-card');
             b.appendChild(clockSvg(v, 'small'));
             b.addEventListener('click', () => {
-              if (v === h) correct(b, [`Đồng hồ này chỉ ${vnNum(h)} giờ`]);
-              else wrong(b, [`Đồng hồ này chỉ ${vnNum(v)} giờ.`, ...hint]);
+              if (v === h) correct(b, ['Đồng hồ này chỉ', vnNum(h), 'giờ']);
+              else wrong(b, ['Đồng hồ này chỉ', vnNum(v), 'giờ', ...hint]);
             });
             return b;
           }));
-          setPrompt(`Đồng hồ nào chỉ ${h} giờ? 🕐`, [`Đồng hồ nào chỉ ${vnNum(h)} giờ?`]);
+          setPrompt(`Đồng hồ nào chỉ ${h} giờ? 🕐`, ['Đồng hồ nào chỉ', vnNum(h), 'giờ?']);
         }
       }
     },
@@ -388,13 +390,13 @@
           const a = animals[i];
           const b = el('button', `mt-pos-animal pos-${p.key}`, a.emoji);
           b.addEventListener('click', () => {
-            if (p === target) correct(b, [`${a.name} ở ${p.word} ${obj.name}`]);
-            else wrong(b, [`Đây là ${a.name}, ở ${p.word} ${obj.name}. Con tìm bạn ở ${target.word} nhé!`]);
+            if (p === target) correct(b, [a.name, 'ở', p.word, obj.name]);
+            else wrong(b, ['Đây là', a.name, 'ở', p.word, obj.name, 'Con tìm bạn ở', target.word, 'nhé!']);
           });
           grid.appendChild(b);
         });
         area.appendChild(grid);
-        setPrompt(`Bạn nào ở ${target.word} ${obj.name}? 🧭`, [`Bạn nào ở ${target.word} ${obj.name}?`]);
+        setPrompt(`Bạn nào ở ${target.word} ${obj.name}? 🧭`, ['Bạn nào ở', target.word, obj.name]);
       }
     }
   };
