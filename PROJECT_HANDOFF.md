@@ -84,3 +84,16 @@
 2. **Kiểm thử trên Tablet thật:** tô chữ theo nét bằng ngón tay, kéo thả, Sổ sticker, kiểm tra độ mượt mà của âm thanh trên loa máy tính bảng thật (TWA).
 3. **Đối chiếu cách đọc theo sách** của bé và chỉnh mặc định nếu cần; cân nhắc Tập tô kiểu chữ viết thường lớp 1.
 4. (Toàn bộ 819 file giọng đọc Gemini Aoede Studio đã hoàn thành 100% không còn câu nào thiếu.)
+
+
+### 25/12/2026 — Rà soát âm thanh P1
+- Đã sửa 35/69 bản ghi bằng cách dùng lại, cắt hoặc ghép MP3 hiện có, gồm 14 số. Đồng bộ voice và voice_gemini, cache behocvui-v19. Chưa chạy thử ứng dụng.
+- Còn 34 mục trong docs/P1-cho-Aoede.csv cần tạo mới và nghe lại. Chưa có khóa Gemini trên máy này. Giữ nguyên các bản đã sửa khi chạy công cụ tạo giọng.
+
+Cập nhật P1 tiếp theo: đã áp dụng thêm 32 MP3, tổng 67/69, cache behocvui-v20. Hai tiếng ghễ và rồ chưa đạt, giữ bản cũ để sửa tiếp. Tệp CSV ghi lý do ban đầu. Không đưa khóa Gemini vào ứng dụng.
+
+### Đồng bộ giọng Aoede theo mẫu đã duyệt · v21
+Đã thay 486 MP3 (482 bản tạo theo nhóm, 2 câu duyệt, 2 bản cũ 521 và 709), giữ 5 mẫu 305, 48, 67, 62, 195. ID 883 lấy ngữ điệu mẫu cũ, dùng bản mới đọc rõ mua. Hướng dẫn rõ lời, động viên nhẹ, khen có nhấn giọng. Đã kiểm tra giải mã, đối chiếu thư mục Gemini và kiểm tra cú pháp sw.js, chưa chạy app. Google báo hết hạn mức ngày sau nhóm 91. Danh sách cục bộ ../Pi-dong-bo/can-tiep-tuc.csv gồm 310 mục chưa tạo và 101 mục giữ bản trước. Giữ riêng 68 âm vị. Không chạy lại toàn bộ hay thay tự động sau khi tạo. Ghi nhận ngân sách dự phòng 8.673/20.000 đồng theo ../Pi-dong-bo/usage.json, chưa xác minh hóa đơn.
+
+### Aoede v22 · 28/12/2026
+Đã tạo đủ các nhóm, thay thêm 401 file, tổng 887 bản khác bản sao lưu trước v21, giữ 5 mẫu và 78 bản cần đối chiếu. Danh sách nằm tại docs/aoede-v22-review.csv. Giọng hướng dẫn rõ ràng, lời khen và cổ vũ có ngữ điệu. Kiểm tra giải mã MP3, hai thư mục và cache v22, chưa thử app. Không tạo lại toàn bộ. Chi phí dự phòng 16.291/20.000 đồng, chưa xác nhận hóa đơn.
