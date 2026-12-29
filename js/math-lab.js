@@ -53,7 +53,7 @@
   const level = mode => ((progress[mode] || 0) >= LEVEL_UP_AT ? 2 : 1);
 
   // ==================== DOM & STATE ====================
-  const logAnswer = ok => window.parentLog && window.parentLog.answer(`Làm toán: ${MODES[st.mode].label}`, ok, '');
+  const logAnswer = ok => window.parentLog && window.parentLog.answer(`Làm toán: ${MODES[st.mode].topic?.() || MODES[st.mode].label}`, ok, '');
   const section = $('sec-math');
   const modesEl = $('mtModes');
   const areaEl = $('mtArea');
@@ -142,6 +142,7 @@
 
   // ==================== 6 DẠNG BÀI ====================
   const MODES = {
+    practice: window.piPractice({el,randInt,pick,shuffle,st,progress,saveProgress,correct,wrong,setPrompt,nextQuestion,vnNum,clockSvg,audio}),
     // 1. Cộng trừ bằng hình: chạm để đếm, phép trừ gạch bớt hình
     calc: {
       icon: '➕', label: 'Cộng trừ',
@@ -438,6 +439,7 @@
   const LEVELED = { calc: 1, neighbor: 1, story: 1 };
 
   function selectMode(key) {
+    MODES[key].home?.();
     st.mode = key;
     renderModes();
     nextQuestion();

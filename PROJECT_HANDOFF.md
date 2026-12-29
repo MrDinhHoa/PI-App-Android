@@ -97,3 +97,9 @@ Cập nhật P1 tiếp theo: đã áp dụng thêm 32 MP3, tổng 67/69, cache b
 
 ### Aoede v22 · 28/12/2026
 Đã tạo đủ các nhóm, thay thêm 401 file, tổng 887 bản khác bản sao lưu trước v21, giữ 5 mẫu và 78 bản cần đối chiếu. Danh sách nằm tại docs/aoede-v22-review.csv. Giọng hướng dẫn rõ ràng, lời khen và cổ vũ có ngữ điệu. Kiểm tra giải mã MP3, hai thư mục và cache v22, chưa thử app. Không tạo lại toàn bộ. Chi phí dự phòng 16.291/20.000 đồng, chưa xác nhận hóa đơn.
+
+## Viết & khám phá · SW v23
+
+Trong Làm toán, chọn Viết & khám phá. Có 40 dạng bài theo 6 nhóm, chuyển cấp bằng nút Cấp hoặc tự tăng sau 5 lần đúng liên tiếp ngay lần đầu. Khi giải xong sau ít nhất 2 lần sai, cấp giảm một. Phạm vi số và độ khó thay đổi tùy bài. Chạm Kiểm tra rồi xác nhận số. Lỗi đọc không trừ sao. Báo cáo phụ huynh hiển thị các cặp đáp án sai đã xác nhận.
+
+Đã thử trên Chrome 1180 × 760 với hồ sơ tạm, mở 40 bài, vẽ một và hai chữ số, cộng sao, kéo kẹo và đổi sang chọn đáp án. Cần thử thêm nét viết thật trên tablet và giọng tiếng Việt của thiết bị. Chưa phát hành.

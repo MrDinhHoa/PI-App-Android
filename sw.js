@@ -1,4 +1,4 @@
-const CACHE_NAME = 'behocvui-v22';
+const CACHE_NAME = 'behocvui-v23';
 
 const CORE_ASSETS = [
   './',
@@ -21,6 +21,8 @@ const CORE_ASSETS = [
   './js/minigame-more.js',
   './js/minigame-extra.js',
   './js/daily.js',
+  './js/pi-ink.js',
+  './js/pi-practice.js',
   './js/math-lab.js',
   './js/spell-lab.js',
   './js/blend-lab.js',

@@ -188,3 +188,6 @@ Cập nhật P1 tiếp theo: đã áp dụng thêm 32 MP3, tổng 67/69, cache b
 
 ### Aoede v22 · 28/12/2026
 Đã tạo đủ các nhóm, thay thêm 401 file, tổng 887 bản khác bản sao lưu trước v21, giữ 5 mẫu và 78 bản cần đối chiếu. Danh sách nằm tại docs/aoede-v22-review.csv. Giọng hướng dẫn rõ ràng, lời khen và cổ vũ có ngữ điệu. Kiểm tra giải mã MP3, hai thư mục và cache v22, chưa thử app. Không tạo lại toàn bộ. Chi phí dự phòng 16.291/20.000 đồng, chưa xác nhận hóa đơn.
+
+## Math practice · behocvui-v23
+Load js/pi-ink.js and js/pi-practice.js before js/math-lab.js. piInk compares normalized stroke samples with local digit templates using bidirectional nearest-point distances. Run node docs/ink.test.cjs for synthetic checks. No raw strokes are persisted. piPractice shares the existing math progress store, speech, parent log and reward hooks. Keep new scripts in sw.js CORE_ASSETS. New phrases may use device speech synthesis.

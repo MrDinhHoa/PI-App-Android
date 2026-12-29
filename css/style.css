@@ -2774,3 +2774,33 @@ body {
 }
 .tr-box:active { transform: translateY(4px); box-shadow: 0 4px 0 #E8590C; }
 .tr-box.used { visibility: hidden; }
+
+/* Viết và khám phá */
+#mtArea.mode-practice { overflow:auto; justify-content:safe center; color:#443568; font-size:21px; font-weight:800; padding:8px; }
+.pi-row {display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px;width:100%;flex:none}
+.pi-row:empty {display:none}
+.pi-btn {background:white;color:#374377;border:2px solid #dcdafb;box-shadow:0 4px #dcdafb;border-radius:20px;font:inherit;min-width:68px;min-height:64px;padding:6px 16px;cursor:pointer;touch-action:manipulation}
+.pi-btn:active {transform:translateY(4px);box-shadow:none}
+.pi-btn:disabled,.pi-btn.faded {opacity:.35}
+.pi-btn.right {opacity:1}
+.pi-task {font-size:clamp(24px,4.4vh,42px);text-align:center;white-space:pre-wrap;line-height:1.18}
+.pi-row canvas {width:clamp(162px,30vh,300px);aspect-ratio:1;touch-action:none;border-radius:22px;outline:3px solid #80bdeb;background:linear-gradient(transparent 49.6%,#cde4ff 50%,transparent 50.5%),linear-gradient(90deg,transparent 49.6%,#cde4ff 50%,transparent 50.5%),white}
+.pi-btn.primary,.pi-tabs .selected {background:#2262bb;color:white}
+.pi-tabs .pi-btn{font-size:18px}
+.pi-group {display:grid;grid-template-columns:repeat(3,1fr);max-width:920px;gap:16px;padding:16px}
+.pi-group .pi-btn{min-height:84px;background:#fff5e3;border-color:#ffd599;box-shadow:0 4px #ffd599}
+.pi-group .pi-btn:nth-child(even){background:#e2faf4;border-color:#a2e1d1;box-shadow:0 4px #a2e1d1}
+.pi-group small{display:block;font-size:15px}
+.pi-grid,.pi-mirror,.pi-maze {display:grid;grid-template-columns:repeat(4,70px);gap:4px}
+.pi-grid {grid-template-columns:repeat(4,48px);gap:0}
+.pi-grid span,.pi-mirror span {background:white;border:1px solid #aaa;display:grid;place-items:center;font-size:28px;min-height:46px}
+.pi-grid span:nth-child(4n+2),.pi-mirror span:nth-child(4n+2){border-right:4px solid #534990}
+.pi-grid span:nth-child(n+5):nth-child(-n+8){border-bottom:4px solid #534990}
+.pi-mirror .lit{background:#24b9a5}
+.pi-beam {font-size:44px;border-bottom:10px solid #a46f46;margin:36px}
+.pi-ruler {font-size:26px;border-top:16px solid orange;height:36px;box-sizing:content-box;background:repeating-linear-gradient(90deg,#74c6be 0 32px,white 32px 34px);color:transparent}
+.pi-share {display:grid;gap:6px;max-width:50%}
+.pi-source {touch-action:none;cursor:grab;text-align:center;padding:10px;background:#ffefcc;border-radius:18px}
+.pi-drag {position:fixed;pointer-events:none;z-index:1000;transform:translate(-50%,-50%);font-size:46px}
+.pi-share {grid-template-columns:1fr 1fr;min-width:300px}
+.pi-source,.pi-share button:last-child {grid-column:1/-1}

@@ -195,6 +195,13 @@
     const lim = data.settings.limitMin;
     t.appendChild(el('div', 'pn-note', `Hôm nay: ${fmtMin(d.sec)}${lim ? ` / giới hạn ${lim + d.bonusMin} phút` : ' (không giới hạn)'} · Chìa khóa nhận hôm nay: ${d.keys}`));
 
+    const errors = Object.entries(window.mathLab?.progress.errors || {}).sort((a,b)=>b[1]-a[1]);
+    if(errors.length) {
+      const ink = card('✍️ Các đáp án viết tay cần ôn');
+      ink.append(el('div','pn-note','Đáp án đúng → số bé xác nhận. Có thể do tính toán hoặc nhận diện nét viết.'));
+      errors.slice(0,5).forEach(([pair,count])=>ink.append(el('div','pn-note',pair+' · '+count+' lần')));
+    }
+
     // --- tiến độ bài học ---
     const p = card('📚 Tiến độ bài học');
     let prog = {};
