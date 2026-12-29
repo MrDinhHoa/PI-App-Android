@@ -1,4 +1,4 @@
-const CACHE_NAME = 'behocvui-v23';
+const CACHE_NAME = 'behocvui-v24';
 
 const CORE_ASSETS = [
   './',
@@ -56,6 +56,38 @@ self.addEventListener('install', (event) => {
       // Ignore if offline or index.json unavailable
     }
 
+    // Tải trước giọng cô cho các câu sinh ngẫu nhiên, kể cả số 0–100.
+    const shared = new Set([
+      "bằng",
+      "bằng mấy",
+      "chiếc xe",
+      "chưa đúng rồi, con thử lại cùng cô nhé",
+      "con giỏi quá",
+      "có",
+      "cô khen con, đúng rồi",
+      "cộng",
+      "củ cà rốt",
+      "giỏi lắm, đúng rồi",
+      "hoan hô con yêu",
+      "hình tiếp theo là hình nào? con chọn nhé",
+      "là số mấy",
+      "quả trứng",
+      "số",
+      "số liền sau của số",
+      "số liền trước của số",
+      "trừ",
+      "tuyệt vời lắm con ơi",
+      "và",
+      "đồ chơi",
+      "đồng hồ chỉ mấy giờ"
+    ]);
+    const voiceIndex = await cache.match('./audio/voice/index.json');
+    const voices = Object.entries(await voiceIndex.json())
+      .filter(([text, id]) => /^\d+$/.test(text) || id.startsWith('pi24_') || shared.has(text))
+      .map(([,id]) => './audio/voice/' + id + '.mp3');
+    for (let i=0; i<voices.length; i+=12) {
+      await Promise.allSettled(voices.slice(i,i+12).map(path=>cache.add(path)));
+    }
     await self.skipWaiting();
   })());
 });
@@ -83,6 +115,11 @@ self.addEventListener('fetch', (event) => {
   if (url.origin === self.location.origin) {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);
+      // Lời cô ghép từ nhiều đoạn ngắn. Tránh chờ mạng giữa các đoạn.
+      if (url.pathname.includes('/audio/voice/') && url.pathname.endsWith('.mp3')) {
+        const voice = await cache.match(req);
+        if (voice) return voice;
+      }
       try {
         const freshRes = await fetch(new Request(req.url, { cache: 'no-cache' }));
         if (freshRes && freshRes.ok) {

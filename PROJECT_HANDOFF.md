@@ -103,3 +103,6 @@ Cập nhật P1 tiếp theo: đã áp dụng thêm 32 MP3, tổng 67/69, cache b
 Trong Làm toán, chọn Viết & khám phá. Có 40 dạng bài theo 6 nhóm, chuyển cấp bằng nút Cấp hoặc tự tăng sau 5 lần đúng liên tiếp ngay lần đầu. Khi giải xong sau ít nhất 2 lần sai, cấp giảm một. Phạm vi số và độ khó thay đổi tùy bài. Chạm Kiểm tra rồi xác nhận số. Lỗi đọc không trừ sao. Báo cáo phụ huynh hiển thị các cặp đáp án sai đã xác nhận.
 
 Đã thử trên Chrome 1180 × 760 với hồ sơ tạm, mở 40 bài, vẽ một và hai chữ số, cộng sao, kéo kẹo và đổi sang chọn đáp án. Cần thử thêm nét viết thật trên tablet và giọng tiếng Việt của thiết bị. Chưa phát hành.
+
+## Giọng cô giáo · v24
+40 dạng Viết & khám phá dùng giọng Aoede như các bài cũ. Thêm 119 MP3 gồm số 41–100 và 59 cụm lời, dùng lại 63 bản có sẵn. SW tải trước 182 tệp theo đợt. Đã kiểm tra Chrome ngoại tuyến 240 lượt bài, nghe lại, giải mã 182 tệp và phát hướng dẫn tập tô. Nghe mẫu một số câu ghép, chưa thử trên tablet. Ước tính thêm 1.505 đồng theo cách tính cũ, tổng dự phòng 17.796/20.000 đồng, chưa đối soát hóa đơn.

@@ -191,3 +191,6 @@ Cập nhật P1 tiếp theo: đã áp dụng thêm 32 MP3, tổng 67/69, cache b
 
 ## Math practice · behocvui-v23
 Load js/pi-ink.js and js/pi-practice.js before js/math-lab.js. piInk compares normalized stroke samples with local digit templates using bidirectional nearest-point distances. Run node docs/ink.test.cjs for synthetic checks. No raw strokes are persisted. piPractice shares the existing math progress store, speech, parent log and reward hooks. Keep new scripts in sw.js CORE_ASSETS. New phrases may use device speech synthesis.
+
+## Practice voice · behocvui-v24
+teacher() in js/pi-practice.js maps displayed numbers and operators to recorded Aoede clips. Keep sw.js shared phrases and audio/voice/index.json in sync. Run node docs/voice24.test.cjs with Playwright and Chrome from the project root to check offline playback and replay coverage. Generation ledger outside repo in ../Pi-voice24/usage.json supplements ../Pi-dong-bo/usage.json.

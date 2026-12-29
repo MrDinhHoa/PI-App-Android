@@ -1,4 +1,4 @@
-window.piPractice = function({el,randInt:R,pick,shuffle,st,progress,saveProgress,correct,wrong,setPrompt,nextQuestion,vnNum,clockSvg,audio}) {
+window.piPractice = function({el,randInt:R,pick,shuffle,st,progress,saveProgress,correct,wrong,setPrompt,nextQuestion,clockSvg,audio}) {
   let topic='Tập tô', writing=true, menu=true;
   const groups={
     '✍️ Viết số':['Tập tô','Nhìn và viết','Nghe và viết','Đếm hình','Tính và viết'],
@@ -8,6 +8,49 @@ window.piPractice = function({el,randInt:R,pick,shuffle,st,progress,saveProgress
     '💡 Tư duy':['Quy luật hình','Khác biệt','Sudoku','Mê cung','Ghi nhớ','Đếm tam giác','Cân nặng','Giải mã','Đối xứng'],
     '🛒 Đời sống':['Siêu thị','Xem giờ','Thứ trong tuần','Đo độ dài']
   };
+  // Dùng đúng chuỗi số đang hiển thị, kể cả sau khi xáo trộn đáp án.
+  function teacher(topic,title,answer) {
+    const nums=title.match(/\d+/g)||[];
+    const [x,y,z]=nums;
+    const symbols={'+':'cộng','−':'trừ','=':'bằng','?':'số mấy','□':'và'};
+    const formula=()=>title.replace(/=\s*\?$/,'bằng mấy').match(/\d+|bằng mấy|[+−=?□]/g).map(v=>symbols[v]||v);
+    const series=()=>title.split(/\s*·\s*/).map(t=>t==='?'?'ô trống':t);
+    switch(topic){
+      case 'Tập tô':return ['Con tô theo nét mẫu nhé','số',x];
+      case 'Nhìn và viết':return ['Con nhìn mẫu rồi viết số nhé','số',x];
+      case 'Nghe và viết':return ['Con nghe cô đọc rồi viết số nhé',String(answer)];
+      case 'Đếm hình':return ['Có bao nhiêu quả táo?'];
+      case 'Điền số':return ['Con tìm số còn thiếu nhé',...series()];
+      case 'Đếm ngược':return ['Con đếm ngược rồi điền số còn thiếu nhé',...series()];
+      case 'Cách hai':return ['Con đếm cách hai rồi tìm số tiếp theo nhé',...series()];
+      case 'Liền trước':case 'Liền sau':return ['Số '+topic.toLowerCase()+' của số',x,'là số mấy'];
+      case 'Ở giữa':return ['Số nào nằm giữa',x,'và',y];
+      case 'Lớn nhất':return ['Số nào lớn nhất?',...nums];
+      case 'Chục và đơn vị':return ['số',x,'có mấy đơn vị?'];
+      case 'Tính và viết':case 'Tìm số cộng':case 'Tìm số đầu':case 'Cộng ba số':
+      case 'Cộng rồi trừ':case 'Tách số':case 'Bạn của 10':return formula();
+      case 'So sánh':return ['Con so sánh hai phép tính nhé',...formula()];
+      case 'Đúng hay sai':return [...formula().slice(0,-1),'Phép tính này đúng hay sai?'];
+      case 'Thỏ ăn cà rốt':return ['Thỏ có',x,'củ cà rốt','Thỏ ăn',y,'củ cà rốt','Còn lại mấy củ cà rốt?'];
+      case 'Bãi xe':return ['Trong bãi có',x,'chiếc xe','có',y,'xe đi vào','có',z,'xe đi ra','Còn lại mấy chiếc xe?'];
+      case 'Chia kẹo':return ['Con chia đều',x,'viên kẹo','cho hai bạn','Mỗi bạn được mấy viên kẹo?'];
+      case 'Chia đồ chơi':return ['Con chia đều',x,'đồ chơi','cho hai bạn','Mỗi bạn được mấy món đồ chơi?'];
+      case 'Đầu bếp':return ['Mỗi chiếc bánh cần',x,'quả trứng','Làm',y,'chiếc bánh cần mấy quả trứng?'];
+      case 'Giải mã':return ['Một quả táo bằng',x,'Một quả lê bằng',y,'Cả hai quả bằng bao nhiêu?'];
+      case 'Siêu thị':return ['Chiếc bút giá',x,'xu','Con đưa mười xu','Con nhận lại mấy xu?'];
+      case 'Đo độ dài':case 'Cân nặng':return [title];
+      case 'Thứ trong tuần':return ['Hôm nay là',title.split('.')[0].slice('Hôm nay là '.length),'Ngày mai là thứ mấy?'];
+      case 'Xem giờ':return ['Đồng hồ chỉ mấy giờ?'];
+      case 'Quy luật hình':return ['Hình tiếp theo là hình nào? Con chọn nhé'];
+      case 'Khác biệt':return ['Con tìm hình khác với các hình còn lại nhé'];
+      case 'Đếm tam giác':return ['Có tất cả bao nhiêu hình tam giác?'];
+      case 'Sudoku':return ['Con chọn quả còn thiếu sao cho mỗi hàng, mỗi cột và mỗi ô lớn có đủ bốn loại quả nhé'];
+      case 'Ghi nhớ':return x?['số',x,'ở đâu?']:['Con nhớ vị trí các số nhé'];
+      case 'Đối xứng':return ['Con tô bên phải giống hình trong gương nhé'];
+      case 'Mê cung':return ['Con đi theo thứ tự từ một đến hai mươi nhé'];
+      case 'Xếp tăng dần':return ['Con chọn các số từ bé đến lớn nhé'];
+    }
+  }
   let section=Object.keys(groups)[0];
   const button=(label,fn)=>{
     const b=el('button','pi-btn',label);
@@ -17,7 +60,7 @@ window.piPractice = function({el,randInt:R,pick,shuffle,st,progress,saveProgress
   function render(area) {
     const row=(cls='')=>{const r=el('div','pi-row '+cls);area.append(r);return r};
     if(menu) {
-      setPrompt('Chọn bài con muốn chơi nhé!',['Chọn bài con muốn chơi nhé!']);
+      setPrompt('Chọn bài con muốn chơi nhé!',['Con chọn bài muốn chơi nhé']);
       const tabs=row('pi-tabs');
       for(const name of Object.keys(groups)){
         const tab=button(name,()=>{section=name;nextQuestion()});
@@ -54,10 +97,12 @@ window.piPractice = function({el,randInt:R,pick,shuffle,st,progress,saveProgress
         if(st.mistakes>=2)progress[stageKey]=Math.max(1,level-1);
       }
       saveProgress();
-      correct(node,typeof answer==='number'?[vnNum(answer)]:[]);
+      correct(node,typeof answer==='number'?[String(answer)]:[]);
     }
-    function prompt(title,voice=title) {
-      task.textContent=title; setPrompt(topic,[String(voice).replace(/\?$/,'').replace(/−/g,' trừ ').replace(/\+/g,' cộng ').replace(/=/g,' bằng ').replace(/\?/g,' gì ')]);
+    function prompt(title,answer) {
+      task.textContent=title;
+      const parts=teacher(topic,title,answer);
+      setPrompt(topic,parts,()=>audio().speakSequence(parts,{gap:70,rate:0.88}));
     }
     function check(v,ans,b) {
       if(v===ans)win(b,ans);
@@ -66,8 +111,8 @@ window.piPractice = function({el,randInt:R,pick,shuffle,st,progress,saveProgress
     function choices(list,ans) {
       shuffle(list).forEach(v=>actions.append(button(String(v),b=>check(v,ans,b))));
     }
-    function ask(title,ans,voice,force=false) {
-      prompt(title,voice);
+    function ask(title,ans,force=false) {
+      prompt(title,ans);
       const tracing=topic==='Tập tô';
       if(!force){
         const toggle=button('',()=>{writing=!writing;show()});
@@ -91,10 +136,12 @@ window.piPractice = function({el,randInt:R,pick,shuffle,st,progress,saveProgress
             const digits=pads.map(p=>p.read());
             if(digits.includes(null)){
               submit.textContent='Viết lại nhé';
-              audio().playBoing();return;
+              audio().speakSequence(['Cô chưa nhận ra số này. Con viết lại nhé']);return;
             }
             value=digits.join('');
             submit.textContent='Con viết '+value+' ✓';
+            const spoken=Number(value)<=100 && String(Number(value))===value ? [value] : [...value];
+            audio().speakSequence(['Con viết số',...spoken,'Con kiểm tra xem cô đọc đúng chưa nhé'],{gap:80});
           } else if(value===String(ans))win(submit,ans);
           else {
             wrong(submit);
@@ -122,16 +169,16 @@ window.piPractice = function({el,randInt:R,pick,shuffle,st,progress,saveProgress
     const n=R(1,max-1), digit=R(0,max);
     const fruit=shuffle(['🍎','🍐','🍊','🍇']);
     switch(topic) {
-      case 'Tập tô':return ask('Tô số '+digit,digit,vnNum(digit),true);
-      case 'Nhìn và viết':return ask('Viết số '+digit,digit,vnNum(digit),true);
-      case 'Nghe và viết':return ask('🔊 Nghe rồi viết số',digit,vnNum(digit),true);
-      case 'Đếm hình':return ask('🍎'.repeat(a),a,'Có bao nhiêu quả táo?');
+      case 'Tập tô':return ask('Tô số '+digit,digit,true);
+      case 'Nhìn và viết':return ask('Viết số '+digit,digit,true);
+      case 'Nghe và viết':return ask('🔊 Nghe rồi viết số',digit,true);
+      case 'Đếm hình':return ask('🍎'.repeat(a),a);
       case 'Tính và viết':return pick([true,false])?ask(a+' + '+b+' = ?',sum):ask(sum+' − '+b+' = ?',a);
       case 'Điền số':return ask([n-1,'?',n+1].join('   ·   '),n);
       case 'Đếm ngược':return ask([sum+2,sum+1,'?',sum-1].join('   ·   '),sum);
       case 'Cách hai':return ask([a,a+2,a+4,'?'].join('   ·   '),a+6);
-      case 'Liền trước':return ask('?   →   '+n,n-1,'Số nào đứng ngay trước '+n+'?');
-      case 'Liền sau':return ask(n+'   →   ?',n+1,'Số nào đứng ngay sau '+n+'?');
+      case 'Liền trước':return ask('?   →   '+n,n-1);
+      case 'Liền sau':return ask(n+'   →   ?',n+1);
       case 'Ở giữa':return ask('Giữa '+(n-1)+' và '+(n+1)+' là số nào?',n);
       case 'Lớn nhất':return ask('Số lớn nhất trong '+shuffle([a,sum,sum+c,b-1]).join(', ')+'?',sum+c);
       case 'Chục và đơn vị':return ask((a%9+1)*10+b+' có mấy đơn vị?',b);
@@ -192,7 +239,7 @@ window.piPractice = function({el,randInt:R,pick,shuffle,st,progress,saveProgress
         }
         draw();return;
       }
-      case 'Giải mã':return ask('🍎 = '+a+'     🍐 = '+b+'     🍎 + 🍐 = ?',sum,'Táo bằng '+a+', lê bằng '+b+'. Tổng là bao nhiêu?');
+      case 'Giải mã':return ask('🍎 = '+a+'     🍐 = '+b+'     🍎 + 🍐 = ?',sum);
       case 'Siêu thị':return ask('🛍️ Mua bút giá '+a+' xu, đưa 10 xu. Nhận lại mấy xu?',10-a);
       case 'Đo độ dài':{
         ask('Thanh màu cam dài bằng mấy ô vuông?',a);
@@ -215,7 +262,7 @@ window.piPractice = function({el,randInt:R,pick,shuffle,st,progress,saveProgress
       }
       case 'Quy luật hình':{
         const seq=[fruit[0],fruit[1],fruit[1]],i=R(0,2);
-        prompt([...seq,...seq,...seq.slice(0,i),'?'].join(''),'Hình tiếp theo là gì?');return choices(fruit,seq[i]);
+        prompt([...seq,...seq,...seq.slice(0,i),'?'].join(''));return choices(fruit,seq[i]);
       }
       case 'Khác biệt':
         prompt('Chạm vào hình khác biệt');return choices([...Array(5).fill(fruit[0]),fruit[1]],fruit[1]);
