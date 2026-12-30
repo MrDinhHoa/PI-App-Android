@@ -7,17 +7,18 @@
 
   // ==================== HELPERS ====================
   const sleep = ms => new Promise(r => setTimeout(r, ms));
-  const pick = a => a[Math.floor(Math.random() * a.length)];
+  let random=Math.random;
+  const pick = a => a[Math.floor(random() * a.length)];
   const shuffle = a => {
     const b = [...a];
     for (let i = b.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
+      const j = Math.floor(random() * (i + 1));
       [b[i], b[j]] = [b[j], b[i]];
     }
     return b;
   };
   const sample = (a, n) => shuffle(a).slice(0, n);
-  const randInt = (lo, hi) => lo + Math.floor(Math.random() * (hi - lo + 1));
+  const randInt = (lo, hi) => lo + Math.floor(random() * (hi - lo + 1));
   // Đọc số 0–20: 15 -> "mười lăm", 20 -> "hai mươi"
   const numWord = n => (n <= 10 ? L.numberWords[n]
     : n < 20 ? `mười ${n === 15 ? 'lăm' : L.numberWords[n - 10]}` : n === 20 ? 'hai mươi' : String(n));
@@ -54,11 +55,6 @@
   let progress = loadProgress();
 
   const trackLessons = track => L.lessons.filter(x => x.track === track);
-  function isUnlocked(lesson) {
-    const list = trackLessons(lesson.track);
-    const i = list.indexOf(lesson);
-    return i === 0 || !!progress[list[i - 1].id];
-  }
   const lessonById = id => L.lessons.find(l => l.id === id);
   const isReviewId = id => id.startsWith('review');
 
@@ -110,7 +106,7 @@
   // Tạo một câu đúng mục cần ôn: sinh bài vài lần rồi chọn câu có cùng chữ / vần / số
   function exerciseFor(item) {
     for (let i = 0; i < 25; i++) {
-      const list = BUILD[item.lesson]();
+      const list=chapterSet(item.lesson,Math.min(6,marks(item.lesson).length||1));
       const hit = item.detail ? list.find(ex => exDetail(ex) === item.detail) : pick(list);
       if (hit) {
         hit._src = item.lesson;
@@ -159,6 +155,118 @@
     const close = shuffle(others.filter(x => group.includes(x.rhyme)));
     const far = shuffle(others.filter(x => !group.includes(x.rhyme)));
     return shuffle([target, ...[...close.slice(0, 1), ...far].slice(0, n - 1)]);
+  }
+
+  const chapters=['Khởi động','Luyện tập','Khám phá','Vận dụng','Thử sức','Thử thách'];
+  const blockNames=['Ghép đến 10','Tách trong 10','Ghép qua 10','Tách qua 10','Cộng trừ đến 20','Tìm khối còn thiếu'];
+  function marks(id){
+    const saved=progress[id];
+    return saved?.chapters || (saved?.stars?[saved.stars]:[]);
+  }
+  const unlocked=id=>Math.min(6,marks(id).length+1);
+  function chooseChapter(lesson){
+    player.introOnce=null;
+    player.token++;
+    player.lesson=null;player.prompt=null;
+    audio().stopAll();
+    showPlayer(true);
+    dotsEl.replaceChildren();
+    areaEl.replaceChildren();
+    titleEl.textContent=lesson.title;
+    const grid=el('div','pi-group lesson-chapters');
+    const scores=marks(lesson.id);
+    const names=lesson.id==='blocks'?blockNames:chapters;
+    names.slice(0,unlocked(lesson.id)).forEach((name,i)=>{
+      const btn=el('button','pi-btn','Chương '+(i+1)+' · '+name);
+      const step=progress['resume:'+lesson.id+':'+(i+1)]?.idx||0;
+      btn.append(el('small','',step?'Tiếp tục · '+step+'/5':scores[i]?starsText(scores[i])+' · Học lại':'5 bài · Bắt đầu'));
+      btn.onclick=()=>{audio().playPop();startLesson(lesson,i+1)};
+      grid.append(btn);
+    });
+    areaEl.append(grid);
+    setPrompt(scores.length===6?'Con đã hoàn thành cả 6 chương!':'Hoàn thành 5 bài để mở chương tiếp theo',['Con chọn bài muốn chơi nhé']);
+  }
+
+  function blockSet(level=1){
+    const [lo,hi]=[[6,10],[6,10],[11,15],[11,15],[16,20],[15,20]][level-1];
+    return sample(range(lo,hi),5).map((total,i)=>{
+      const add=level===1||level===3||(level>=5&&i%2===0);
+      const part=randInt(Math.max(1,total-10),Math.min(10,total-1));
+      const a=add?total-part:total;
+      const answer=level===6?part:add?total:total-part;
+      return {type:'blocks',a,b:part,add,missing:level===6,answer,options:numberOptions(answer,level<3?3:4,1,hi)};
+    });
+  }
+  function chapterSet(id,level){
+    if(id==='blocks')return blockSet(level);
+    if(id==='tv10')return sample([...new Set(L.traceGroups.flat())].slice(0,5+level*3),5).map(letter=>({type:'traceLetter',letter}));
+    if(id==='tv11'){
+      const stories=[...L.stories].sort((a,b)=>a.sentences.join('').length-b.sentences.join('').length);
+      return sample(stories.slice(Math.floor((stories.length-5)*(level-1)/5)),5).map(story=>({type:'story',story}));
+    }
+    if(id==='tv5'||id==='tv4'){
+      const list=id==='tv5'?L.sentences:L.words;
+      const pool=[...list].sort((a,b)=>a.text.length-b.text.length);
+      const start=Math.floor((list.length-5)*(level-1)/5);
+      return shuffle(pool.slice(start,start+5)).map(target=>({
+        type:id==='tv5'?'sentence':'readWord',target,
+        options:shuffle([target,...sample(list.filter(w=>w.emoji!==target.emoji),level<=2?1:level<=4?2:3)])
+      }));
+    }
+    if(id==='toan3'){
+      const high=[20,30,40,60,80,100][level-1];
+      return sample(range(level===1?11:high-9,high),5).map(n=>({type:'pickNumber',n,options:numberOptions(n,level<3?3:4,11,100)}));
+    }
+    if(id==='toan7'||id==='toan6'){
+      const limit=8+level*2;
+      return sample(range(limit-5,limit),5).map((total,i)=>{
+        const part=randInt(Math.max(1,total-10),Math.min(10,total-1)),item=pick(L.counters);
+        const add=i%2===0;
+        if(id==='toan6')return add?{type:'mergeNumbers',a:total-part,b:part,sum:total,item}:{type:'splitNumbers',total,part,remain:total-part,item};
+        return {type:'mathOperation',a:add?total-part:total,b:part,op:add?'+':'-',result:add?total:total-part,item};
+      });
+    }
+    if(id==='tv7'){
+      const sorted=[...L.spellingQuiz].sort((a,b)=>(a.prefix.length-b.prefix.length)||(a.full.length-b.full.length));
+      const first=Math.floor((sorted.length-5)*(level-1)/5);
+      return shuffle(sorted.slice(first,first+5)).map(quiz=>({type:'spellingRule',quiz,options:shuffle(quiz.options)}));
+    }
+    const list=BUILD[id]();
+    if(id==='tv9'||id==='tv2'||id==='tv3'){
+      if(level>=4)list.reverse();
+    }
+    const result=list.slice(0,5);
+    result.forEach((ex,i)=>{
+      if(id==='toan4'||id==='toan5'){
+        const max=5+level;
+        const high=max-i%3,low=Math.max(1,high-(level<3?3:level<5?2:1));
+        const sign=ex.sign||(i===0?'=':i%2?'<':'>');
+        ex.a=sign==='<'?low:high;ex.b=sign==='>'?low:high;
+      }
+      if(id==='toan10'){
+        ex.type=i<6-level?'clockRead':'clockFind';
+        ex.options=numberOptions(ex.h,level<=2?2:3,1,12);
+      }
+      if(id==='toan9'){
+        ex.n=11+(i+level-1)%10;
+        ex.type=i<6-level?'tenFrame':'pickNumber';
+        ex.options=numberOptions(ex.n,level<3?3:4,11,20);
+      }
+      if(id==='toan8'&&ex.type==='patternNext'&&level>2){
+        const [a,b]=ex.target.seq;
+        const motif=level===3?[a,b,b]:level===4?[a,a,b]:level===5?[a,b,b,a]:[a,a,b,b];
+        ex.target={...ex.target,seq:[...motif,...motif]};
+      }
+      if(ex.options&&level<=2){
+        const right=ex.quiz?.prefix??ex.puzzle?.second??ex.target?.next??ex.target;
+        if(ex.options.includes(right))ex.options=shuffle([right,pick(ex.options.filter(v=>v!==right))]);
+      }
+      if(level>=5&&ex.type==='pickLetter'){
+        const pool=ex.group==='vowel'?vowels:ex.group==='digraph'?digraphs:consonants;
+        ex.options=letterOptions(ex.target,pool,level);
+      }
+    });
+    return result;
   }
 
   const BUILD = {
@@ -230,15 +338,8 @@
 
     tv11: () => sample(L.stories, 2).map(story => ({ type: 'story', story })),
 
-    toan1: () => shuffle([1, 2, 3, 4, 5]).map(n => ({ type: 'countTap', n, item: pick(L.counters), lo: 1, hi: 6 })),
-
-    toan2: () => shuffle([6, 7, 8, 9, 10]).map(n => ({ type: 'countTap', n, item: pick(L.counters), lo: 5, hi: 10 })),
-
-    toan3: () => [
-      ...sample([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 3).map(n => ({ type: 'pickNumber', n, options: numberOptions(n, 4, 1, 10) })),
-      ...sample([2, 3, 4, 5, 6], 2).map(n => ({ type: 'pickGroup', n, item: pick(L.counters), options: numberOptions(n, 3, 1, 7) }))
-    ],
-
+    blocks: () => blockSet(),
+    toan3: () => chapterSet('toan3',1),
     toan4: () => shuffle([0, 1, 2, 3, 4]).map(k => {
       const a = randInt(1, 8);
       let b = k === 0 ? a : randInt(1, 9);
@@ -343,7 +444,7 @@
       const weighted = done.flatMap(l => Array(4 - progress[l.id].stars).fill(l));
       while (out.length < REVIEW_SIZE && weighted.length) {
         const l = pick(weighted);
-        const ex = pick(BUILD[l.id]());
+        const ex=pick(chapterSet(l.id,randInt(1,Math.max(1,marks(l.id).length))));
         ex._src = l.id;
         out.push(ex);
       }
@@ -389,8 +490,8 @@
       const list = trackLessons(track.key);
       const label = el('div', 'ls-track-label');
       label.append(el('span', 'ls-track-icon', track.icon), el('span', '', track.label));
-      const starSum = list.reduce((sum, l) => sum + (progress[l.id] ? progress[l.id].stars : 0), 0);
-      label.appendChild(el('span', 'ls-track-stars', `⭐ ${starSum}/${list.length * 3}`));
+      const starSum = list.reduce((sum,l)=>sum+marks(l.id).reduce((n,s)=>n+s,0),0);
+      label.appendChild(el('span', 'ls-track-stars', `⭐ ${starSum}/${list.length * 18}`));
       const doneCount = list.filter(l => progress[l.id]).length;
       const due = dueItems(track.key).length;
       if (doneCount >= 2 || due > 0) {
@@ -405,42 +506,24 @@
       row.appendChild(label);
 
       const path = el('div', 'ls-path');
-      const nextLesson = list.find(l => isUnlocked(l) && !progress[l.id]);
       list.forEach((lesson, i) => {
-        const unlocked = isUnlocked(lesson);
-        const done = progress[lesson.id];
+
         const wrap = el('div', 'ls-node-wrap');
         const node = el('button', 'ls-node');
-        if (!unlocked) node.classList.add('locked');
-        if (done) node.classList.add('done');
-        if (lesson === nextLesson) node.classList.add('next');
-        node.append(el('span', 'ls-node-icon', unlocked ? lesson.icon : '🔒'), el('span', 'ls-node-num', String(i + 1)));
+        if (marks(lesson.id).length===6) node.classList.add('done');
+        node.append(el('span', 'ls-node-icon', lesson.icon), el('span', 'ls-node-num', String(i + 1)));
         node.addEventListener('click', () => onNodeClick(lesson, node));
-        wrap.append(node, el('div', 'ls-node-stars', starsText(done ? done.stars : 0)), el('div', 'ls-node-title', lesson.title));
+        wrap.append(node, el('div', 'ls-node-stars', 'Chương '+marks(lesson.id).length+'/6'), el('div', 'ls-node-title', lesson.title));
         path.appendChild(wrap);
       });
       row.appendChild(path);
       tracksEl.appendChild(row);
-      // tự cuộn tới bài tiếp theo (bản đồ dài hơn màn hình)
-      const focus = path.querySelector('.ls-node.next') || path.querySelector('.ls-node:not(.locked):last-of-type');
-      if (focus) {
-        requestAnimationFrame(() => {
-          const wrap = focus.parentElement;
-          path.scrollLeft = Math.max(0, wrap.offsetLeft - path.clientWidth / 2 + wrap.offsetWidth / 2);
-        });
-      }
     });
   }
 
   function onNodeClick(lesson, node) {
-    if (!isUnlocked(lesson)) {
-      audio().playBoing();
-      bounce(node, 'anim-shake');
-      audio().speak('Con học xong bài trước để mở bài này nhé!');
-      return;
-    }
     audio().playPop();
-    startLesson(lesson);
+    chooseChapter(lesson);
   }
 
   // ==================== PLAYER ====================
@@ -464,15 +547,24 @@
     });
   }
 
-  function startLesson(lesson) {
+  function startLesson(lesson,chapter=1) {
+    if(!isReviewId(lesson.id)&&arguments.length===1)return chooseChapter(lesson);
+    if(!isReviewId(lesson.id)&&(!Number.isInteger(chapter)||chapter<1||chapter>unlocked(lesson.id)))return chooseChapter(lesson);
+    player.chapter=chapter;
     player.token++;
     audio().stopAll();
     player.lesson = lesson;
-    player.exercises = BUILD[lesson.id]();
-    player.idx = 0;
-    player.mistakes = 0;
-    player.introOnce = lesson.intro;
-    titleEl.textContent = `${lesson.icon} ${lesson.title}`;
+    const review=isReviewId(lesson.id);
+    player.resume=review?null:'resume:'+lesson.id+':'+chapter;
+    player.lessonSeed=progress[player.resume]?.seed??Math.floor(Math.random()*4294967296);
+    let state=player.lessonSeed;
+    if(!review)random=()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296);
+    try{player.exercises=review?BUILD[lesson.id]():chapterSet(lesson.id,chapter)}
+    finally{random=Math.random}
+    player.idx=progress[player.resume]?.idx||0;
+    player.mistakes=progress[player.resume]?.mistakes||0;
+    player.introOnce=review?lesson.intro:null;
+    titleEl.textContent=lesson.title+(review?'':' · Chương '+chapter);
     showPlayer(true);
     renderExercise();
   }
@@ -523,6 +615,7 @@
     if (!ex) return '';
     const t = ex.target;
     if (t && typeof t === 'object') return t.letter || t.rhyme || (t.text && t.text.split(' ').length === 1 ? t.text : '') || '';
+    if(ex.type==='blocks')return '';
     if (ex.letter) return ex.letter;
     if (ex.quiz) return ex.quiz.full;
     if (ex.h) return `${ex.h} giờ`;
@@ -566,7 +659,13 @@
     if (token !== player.token) return;
     player.idx++;
     if (player.idx >= player.exercises.length) finishLesson();
-    else renderExercise();
+    else {
+      if(player.resume){
+        progress[player.resume]={idx:player.idx,seed:player.lessonSeed,mistakes:player.mistakes};
+        saveProgress();
+      }
+      renderExercise();
+    }
   }
 
   function wrong(target, hintParts) {
@@ -582,10 +681,13 @@
   function finishLesson() {
     const lesson = player.lesson;
     const stars = player.mistakes <= 1 ? 3 : player.mistakes <= 3 ? 2 : 1;
-    const replay = !!progress[lesson.id] || lesson.id.startsWith('review');
+    const scores=marks(lesson.id);
+    const replay=!!scores[player.chapter-1]||isReviewId(lesson.id);
     const prev = progress[lesson.id] ? progress[lesson.id].stars : 0;
     if (!lesson.id.startsWith('review')) {
-      progress[lesson.id] = { stars: Math.max(prev, stars) };
+      scores[player.chapter-1]=Math.max(scores[player.chapter-1]||0,stars);
+      delete progress[player.resume];
+      progress[lesson.id]={stars:Math.max(prev,stars),chapters:scores};
       saveProgress();
     }
     // Phụ huynh có thể tắt chìa khóa khi học lại / ôn tập, hoặc giới hạn số chìa mỗi ngày
@@ -596,7 +698,7 @@
     areaEl.innerHTML = '';
     const box = el('div', 'ls-finish');
     box.appendChild(el('div', 'ls-finish-trophy', '🏆'));
-    box.appendChild(el('div', 'ls-finish-title', `Hoàn thành bài "${lesson.title}"!`));
+    box.appendChild(el('div', 'ls-finish-title', `${isReviewId(lesson.id)?'Hoàn thành ôn tập':'Xong chương '+player.chapter+' · '+lesson.title}!`));
     const starRow = el('div', 'ls-finish-stars');
     for (let i = 0; i < 3; i++) {
       const s = el('span', i < stars ? 'on' : 'off', '⭐');
@@ -625,8 +727,13 @@
     const btnMap = el('button', 'action-btn big', '🗺️ Chọn bài khác');
     btnMap.addEventListener('click', () => { audio().playPop(); exitLesson(); });
     const btnAgain = el('button', 'action-btn big secondary', '🔁 Học lại');
-    btnAgain.addEventListener('click', () => { audio().playPop(); startLesson(lesson); });
-    actions.append(btnPlay, btnMap, btnAgain);
+    btnAgain.addEventListener('click', () => { audio().playPop(); startLesson(lesson,player.chapter); });
+    if(!isReviewId(lesson.id)&&player.chapter<6){
+      const nextChapter=el('button','action-btn big play','Chương '+(player.chapter+1)+' ›');
+      nextChapter.onclick=()=>startLesson(lesson,player.chapter+1);
+      actions.append(nextChapter);
+    }
+    actions.append(btnPlay,btnMap,btnAgain);
     box.appendChild(actions);
     areaEl.appendChild(box);
 
@@ -694,6 +801,66 @@
   }
 
   const RENDER = {
+    blocks(ex,area){
+      const {a,b,add,missing,answer}=ex;
+      const result=add?a+b:a-b;
+      const palette=['#fa464f','#ff902a','#ffca14','#41bb68','#30aadf','#9762c9','#e05190','#d53d98','#7389a4','#f26154'];
+      const stage=el('div','cube-stage'),scene=el('div','cube-scene'), controls=el('div','cube-actions');
+      const formula=el('strong','cube-formula',a+(add?' + ':' − ')+(missing?'?':b)+' = '+(missing?result:'?'));
+      const toggle=el('button','pi-btn primary');
+      function buddy(n,other=0,show=true){
+        const box=el('div','cube-friend');
+        const color=palette[(n-1)%10];
+        const columns=n<=5?1:n===9?3:n<=10?2:Math.ceil(n/5);
+        box.style.setProperty('--paint',color);
+        box.style.setProperty('--cols',columns);
+        box.setAttribute('aria-label',show?String(n):'Nhóm khối');
+        for(let i=0;i<n;i++){
+          const unit=el('span','cube-unit');
+          if(other)unit.style.backgroundColor=palette[((i<other?other:n-other)-1)%10];
+          else if(n===7)unit.style.backgroundColor=palette[i];
+          box.append(unit);
+        }
+        const face=el('span','cube-face');
+        face.append(el('i',''),el('i',''),el('b',''));
+        box.append(face,el('span','cube-feet'));
+        if(show)box.append(el('strong','cube-label',String(n)));
+        return box;
+      }
+      let changed=false;
+      function draw(){
+        scene.replaceChildren();
+        if(missing){
+          scene.append(buddy(a),el('b','',add?'+':'−'),el('span','cube-unknown','?'),el('b','','='),buddy(result));
+        }else if(add){
+          if(changed)scene.append(buddy(result,a,false));
+          else scene.append(buddy(a),el('b','','+'),buddy(b));
+        }else if(changed){
+          const removed=buddy(b);removed.classList.add('removed');
+          scene.append(buddy(result,0,false),el('b','','Đã tách →'),removed);
+        }else scene.append(buddy(a),el('b','','− '+b));
+        toggle.textContent=changed?'Làm lại ↺':add?'Ghép khối':'Tách khối';
+      }
+      toggle.onclick=()=>{if(!player.solved){changed=!changed;audio().playPop();draw()}};
+      scene.onclick=()=>{if(!missing)toggle.click()};
+      controls.append(formula);
+      if(!missing)controls.append(toggle);
+      stage.append(scene,controls);area.append(stage);draw();
+      area.append(choiceRow(ex.options,v=>{
+        const btn=el('button','ls-card ls-num',String(v));
+        btn.onclick=()=>{
+          if(v!==answer)return wrong(btn);
+          formula.textContent=a+(add?' + ':' − ')+b+' = '+result;
+          scene.replaceChildren(buddy(result,add?a:0));
+          toggle.hidden=true;
+          correct(btn,[String(answer)]);
+        };
+        return btn;
+      }));
+      setPrompt(missing?'Tìm khối còn thiếu nhé!':add?'Ghép hai bạn lại rồi chọn kết quả nhé!':'Tách bớt khối rồi chọn số còn lại nhé!',
+        [String(a),add?'cộng':'trừ',...(missing?['số mấy','bằng',String(result)]:[String(b),'bằng mấy'])]);
+    },
+
     // Nghe âm -> chọn chữ
     pickLetter(ex, area) {
       area.appendChild(bigSpeaker());
@@ -1216,7 +1383,7 @@
       row.append(grpA, plus, grpB, eq, slot);
       area.appendChild(row);
 
-      const opts = numberOptions(sum, 3, 1, 10);
+      const opts = numberOptions(sum, 3, 1, 20);
       area.appendChild(choiceRow(opts, v => {
         const c = el('button', 'ls-card ls-num', String(v));
         c.addEventListener('click', () => {
@@ -1284,13 +1451,13 @@
 
       const cardA = el('div', 'ls-calc-card');
       cardA.appendChild(el('div', 'ls-calc-big-num', String(a)));
-      cardA.appendChild(el('div', 'ls-calc-mini-items', item.emoji.repeat(Math.min(a, 6))));
+      cardA.appendChild(el('div', 'ls-calc-mini-items', a<=6?item.emoji.repeat(a):''));
 
       const opSym = el('div', 'ls-calc-sym', op);
 
       const cardB = el('div', 'ls-calc-card');
       cardB.appendChild(el('div', 'ls-calc-big-num', String(b)));
-      cardB.appendChild(el('div', 'ls-calc-mini-items', item.emoji.repeat(Math.min(b, 6))));
+      cardB.appendChild(el('div', 'ls-calc-mini-items', b<=6?item.emoji.repeat(b):''));
 
       const eqSym = el('div', 'ls-calc-sym', '=');
       const slot = el('div', 'ls-calc-slot', '?');
@@ -1298,7 +1465,7 @@
       row.append(cardA, opSym, cardB, eqSym, slot);
       area.appendChild(row);
 
-      const opts = numberOptions(result, 4, 1, 10);
+      const opts = numberOptions(result, 4, 1, 20);
       area.appendChild(choiceRow(opts, v => {
         const c = el('button', 'ls-card ls-num', String(v));
         c.addEventListener('click', () => {
@@ -1372,7 +1539,7 @@
 
   // ==================== ENTRY ====================
   function enter() {
-    if (player.lesson) {
+    if (!playerEl.classList.contains('is-hidden')) {
       if (player.pendingPrompt) playPrompt();
       return;
     }
@@ -1381,13 +1548,14 @@
     audio().speak('Chào con! Con chọn bài học cùng cô nhé!');
   }
 
-  // Bài nên học tiếp của một track (bài mở khóa đầu tiên chưa học), null nếu đã học hết
-  const nextLesson = trackKey => trackLessons(trackKey).find(l => isUnlocked(l) && !progress[l.id]) || null;
+  // Ưu tiên dạng bài có ít chương hoàn thành nhất.
+  const nextLesson = trackKey => trackLessons(trackKey).filter(l=>marks(l.id).length<6)
+    .sort((a,b)=>marks(a.id).length-marks(b.id).length)[0]||null;
 
   renderMap();
   window.lessons = {
     enter, BUILD, player,
-    startLesson, reviewLesson, canReview, renderMap, reviewSummary, nextLesson,
+    startLesson, chooseChapter, reviewLesson, canReview, renderMap, reviewSummary, nextLesson,
     lessonById, trackLessons, getProgress: () => progress, TRACKS
   };
 })();

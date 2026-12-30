@@ -211,8 +211,7 @@ window.LESSONS_DATA = {
     { id: 'tv11', track: 'tv', icon: '📚', title: 'Đọc hiểu', intro: 'Bài mười một. Đọc hiểu. Con nghe cô đọc truyện rồi trả lời câu hỏi nhé!' },
 
     // 5 bài Toán cơ bản
-    { id: 'toan1', track: 'toan', icon: '🍎', title: 'Đếm 1 đến 5', intro: 'Bài một. Đếm từ một đến năm. Con chạm vào từng hình để đếm cùng cô nhé!' },
-    { id: 'toan2', track: 'toan', icon: '🦆', title: 'Đếm 6 đến 10', intro: 'Bài hai. Đếm từ sáu đến mười. Con đếm thật cẩn thận cùng cô nhé!' },
+    { id: 'blocks', track:'toan', icon:'🧱', title:'Cộng trừ khối số', intro:'' },
     { id: 'toan3', track: 'toan', icon: '🔢', title: 'Nhận biết số', intro: 'Bài ba. Nhận biết số. Con nghe cô đọc và tìm đúng số nhé!' },
     { id: 'toan4', track: 'toan', icon: '⚖️', title: 'Nhiều hơn, ít hơn', intro: 'Bài bốn. Nhiều hơn, ít hơn. Con so sánh hai bên cùng cô nhé!' },
     { id: 'toan5', track: 'toan', icon: '🐊', title: 'Dấu lớn, bé, bằng', intro: 'Bài năm. Chú cá sấu tham ăn luôn há miệng về phía có nhiều đồ ăn hơn!' },

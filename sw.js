@@ -1,8 +1,9 @@
-const CACHE_NAME = 'behocvui-v28';
+const CACHE_NAME = 'behocvui-v29';
 
 const CORE_ASSETS = [
   './',
   './index.html',
+  './icons/silk-guide.png',
   './js/illustrations.js',
   './icons/pi26/baby-chick.png',
   './icons/pi26/banana.png',

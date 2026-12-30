@@ -116,3 +116,6 @@ Thêm 28 MP3 Aoede, gồm lời cô hướng dẫn, gợi ý và phản hồi. S
 ## v27 · Hình 3D cho bài học và trò chơi cũ
 Thêm 185 ảnh Microsoft Fluent Emoji 3D (MIT), nâng bộ ảnh lên 209 PNG, khoảng 7,1 MB. Giữ nhãn gốc khi chưa tải được ảnh. Giữ nguyên hình học, chữ số, vùng tô tương tác và nét viết. Chrome 1180 × 760 ngoại tuyến mở đầu 21 bài học, các tab, sáu trò cũ và kiểm tra 209 PNG cùng các thử nghiệm v25. Chưa thử trên tablet thật.
 ## v28 · Nhện Tím — Các số vây quanh gà con. Chọn đúng để gỡ từng phần tơ, gà con bay đi khi hoàn thành. Đã thử Chrome ngoại tuyến, chọn sai, đúng và kết thúc hoạt ảnh.
+
+## v29 · Mở tự do loại bài, mở chương tuần tự
+20 loại bài, 6 chương × 5 câu. Bài đã xong từ phiên bản cũ tính là hoàn thành chương đầu. Loại hai bài đếm 1–10 và Đếm hình. Khối số có thể vào từ cả hai tab. Gỡ Tơ Cứu Gà dùng ảnh Người Nhện do người dùng cung cấp và chọn phát hành. Đã thử Chrome ngoại tuyến, chưa thử trên tablet.

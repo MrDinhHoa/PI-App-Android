@@ -668,11 +668,12 @@
       locked=false;
       scoreEl.textContent='⭐ '+score;
       const hero=illustrated(el('div','quest-hero'),icon);
-      hero.append(picture({web:'🕸️',spark:'⚡',orbit:'🤖'}[kind]));
+      if(kind==='web'){hero.replaceChildren();hero.classList.add('silk-guide')}
+      else hero.append(picture({web:'🕸️',spark:'⚡',orbit:'🤖'}[kind]));
       const say=parts=>audio().speakSequence(parts,{gap:85,rate:0.9});
       function announce(parts){
         replay.onclick=()=>{if(timer.active()&&!locked) say(parts)};
-        say(score===0?[title,...parts]:parts);
+        say(score===0&&kind!=='web'?[title,...parts]:parts);
       }
       const board=el('div','quest-board');
       const hint=el('strong','quest-hint');
@@ -786,7 +787,7 @@
     MG.register({card,start(){score=0;MG.showView(id);timer.start();round()},
       pause(){timer.pause()},resume(){timer.resume();round()},isRunning:()=>timer.running,stop:end});
   }
-  adventure('silk','Nhện Tím Nối Tơ','🕷️','web');
+  adventure('silk','Gỡ Tơ Cứu Gà','🕷️','web');
   adventure('charge','Sóc Sấm Nạp Điện','🐿️','spark');
   adventure('orbit','Mèo Máy Du Hành','🐱','orbit');
 

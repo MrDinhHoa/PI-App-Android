@@ -36,12 +36,12 @@ async function inspect(label,selector){
  if(process.env.PI_SHOTS)await p.screenshot({path:'../'+label+'-v27.png'});
 }
 await inspect('lessons','#sec-lessons');
-await p.evaluate(()=>lessons.startLesson(lessons.trackLessons('tv')[0]));
+await p.evaluate(()=>lessons.startLesson(lessons.trackLessons('tv')[0],1));
 await inspect('first','#sec-lessons');
 for(const track of ['tv','toan']){
  const ids=await p.evaluate(t=>lessons.trackLessons(t).map(l=>l.id),track);
  for(const id of ids){
-  await p.evaluate(i=>lessons.startLesson(lessons.lessonById(i)),id);
+  await p.evaluate(i=>lessons.startLesson(lessons.lessonById(i),1),id);
   await p.waitForTimeout(65);
   await p.locator('#sec-lessons .pi-legacy-art img').evaluateAll(list=>Promise.all(list.map(i=>i.decode())));
   if(process.env.PI_SHOTS&&await p.locator('.ls-pic:visible,.ls-count-emoji:visible').count())await p.screenshot({path:'../'+track+'27.png'});

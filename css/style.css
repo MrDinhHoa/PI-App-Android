@@ -2910,3 +2910,50 @@ body {
   77% {opacity:1;transform:translate(26cqw,-32cqh) rotate(5deg)}
   100% {opacity:0;transform:translate(57cqw,-66cqh) scale(.52) rotate(15deg)}
 }
+
+/* Chọn loại bài tự do, chỉ hiện các chương đã mở. */
+.lesson-chapters {width:min(96%,920px);font:800 20px var(--font-family)}
+.lesson-chapters .pi-btn:only-child,.mode-practice .pi-group .pi-btn:only-child {grid-column:1/-1;max-width:420px;width:100%;justify-self:center}
+.ls-node-wrap .ls-node-stars {font-size:13px;letter-spacing:0;color:#6c4a93;font-weight:800}
+.ls-finish-actions {flex-wrap:wrap;justify-content:center;gap:10px}
+#mtModes .mt-mode {padding:8px 11px}
+#mtArea {overflow:auto;justify-content:space-evenly}
+#mtArea .pi-group {font:800 19px var(--font-family)}
+#mtArea .pi-chapter {font:800 18px var(--font-family);color:#443568}
+.cube-stage {--u:clamp(32px,6.2vh,56px);width:min(96%,950px);display:flex;flex-direction:column;align-items:center;background:linear-gradient(#daf4ff,#f4fdff 72%,#d4efbe 72%,#c1eaa8);border:4px solid #fff;border-radius:30px;box-shadow:0 5px 0 #aedba1}
+.cube-scene,.cube-actions {display:flex;justify-content:center;align-items:center;gap:clamp(22px,4vw,60px);font:900 clamp(25px,4vh,38px) var(--font-family);color:#324768}
+.cube-scene {align-items:flex-end;min-height:calc(5 * var(--u) + 58px);padding:42px 0 20px}
+.cube-scene>b {align-self:center}
+.cube-actions {padding:8px 16px 12px;min-height:74px}
+.cube-actions button {font-size:20px}
+.cube-friend {position:relative;display:grid;grid-template-columns:repeat(var(--cols),var(--u));direction:ltr;transform:scaleY(-1);filter:drop-shadow(0 -4px 2px #34582128);animation:cubeArrive .38s ease-out}
+.cube-unit {height:var(--u);background:linear-gradient(145deg,#ffffff59,transparent 60%,#35144126) var(--paint);border-radius:16%;box-shadow:inset 0 4px 1px #17283a38,inset 0 -4px 2px #fff8,inset 0 0 0 2px #30315a33}
+.cube-label {position:absolute;top:calc(100% + 6px);left:50%;translate:-50% 0;background:white;border-radius:15px;font-size:23px;min-width:36px;text-align:center;transform:scaleY(-1);box-shadow:0 -3px 0 #9cc7df}
+.cube-face {position:absolute;bottom:0;left:0;width:var(--u);height:var(--u);transform:scaleY(-1);display:flex;justify-content:center;gap:4%;padding-top:calc(var(--u)*.15);box-sizing:border-box}
+.cube-face i {width:36%;height:52%;border-radius:50%;background:radial-gradient(circle at 56% 38%,white 9%,transparent 11%),radial-gradient(circle at 50% 55%,#243455 37%,white 41%);box-shadow:0 1px 2px #39264d77}
+.cube-face b {position:absolute;bottom:12%;width:42%;height:21%;border-radius:0 0 30px 30px;background:radial-gradient(ellipse at bottom,#ff90a8 36%,#452839 39%)}
+.cube-friend::before,.cube-friend::after {content:'';position:absolute;top:calc(var(--u)*.36);width:15px;height:9px;border-radius:10px;background:var(--paint)}
+.cube-friend::before {right:98%;rotate:-35deg}
+.cube-friend::after {left:98%;rotate:35deg}
+.cube-feet {position:absolute;bottom:100%;left:12%;width:76%;height:11px;border-inline:calc(var(--u)*.24) solid #374164;border-radius:6px}
+.cube-friend.removed {opacity:.36;filter:grayscale(.7)}
+.cube-unknown {align-self:center;background:white;border:3px dashed #6884b8;padding:14px;border-radius:16px}
+@keyframes cubeArrive {from {transform:scale(.8,-.8);opacity:.65}}
+.quest-web .quest-hero.silk-guide,.mg-card.quest-web .mg-card-icon {
+  width:clamp(70px,11vw,132px);height:auto;aspect-ratio:231/253;padding:0;overflow:hidden;
+  background:#f6f6f6 url('../icons/silk-guide.png') center top/100% auto no-repeat;
+  border-radius:22%;box-shadow:0 0 0 3px #ffffff66,0 6px 16px #27124244
+}
+.mg-card.quest-web .mg-card-icon {width:52px}
+.mg-card.quest-web .mg-card-icon .pi-art {display:none}
+.quest-web .quest-hero.silk-guide {left:1.5%;top:2.5%}
+@media(max-width:900px){.quest-web .quest-hero.silk-guide{width:9vw}}
+.cube-face i {position:relative}
+.cube-stage .cube-friend {cursor:pointer}
+.cube-actions .pi-btn[hidden]{display:none}
+.ls-area:has(.cube-stage),.ls-area:has(.lesson-chapters){overflow:auto;justify-content:safe center}
+.ls-area:has(.cube-stage) > * {flex-shrink:0}
+.ls-area:has(.cube-stage) .ls-num {min-width:86px;height:84px;font-size:43px}
+#mtArea:not(.mode-practice) {justify-content:safe center}
+#mtArea:not(.mode-practice)>* {flex-shrink:0}
+#mtArea .pi-group .pi-btn:only-child {grid-column:1/-1;max-width:420px;width:100%;justify-self:center}

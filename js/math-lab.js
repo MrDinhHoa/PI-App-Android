@@ -46,11 +46,11 @@
 
   // ==================== TIẾN ĐỘ (số câu đúng ngay lần đầu mỗi dạng) ====================
   const STORE_KEY = 'beHocVui.mathLab.v1';
-  const LEVEL_UP_AT = 8; // đúng 8 câu thì lên cấp 2 (phạm vi lớn hơn)
+
   let progress = {};
   try { progress = JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch (e) { progress = {}; }
   const saveProgress = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(progress)); } catch (e) { /* ignore */ } };
-  const level = mode => ((progress[mode] || 0) >= LEVEL_UP_AT ? 2 : 1);
+
 
   // ==================== DOM & STATE ====================
   const logAnswer = ok => window.parentLog && window.parentLog.answer(`Làm toán: ${MODES[st.mode].topic?.() || MODES[st.mode].label}`, ok, '');
@@ -83,7 +83,11 @@
     return b;
   }
 
-  async function correct(node, parts = []) {
+  function correct(node,parts=[]){
+    if(st.onAnswer)return st.onAnswer(node,parts);
+    return complete(node,parts);
+  }
+  async function complete(node, parts = []) {
     if (st.solved) return;
     st.solved = true;
     logAnswer(true);
@@ -94,7 +98,7 @@
     if (st.mistakes === 0) {
       progress[st.mode] = (progress[st.mode] || 0) + 1;
       saveProgress();
-      if (st.mode !== 'practice' && window.addStar) window.addStar(1);
+
       renderModes();
     }
     const praise = pick(L.praises);
@@ -142,12 +146,13 @@
 
   // ==================== 6 DẠNG BÀI ====================
   const MODES = {
-    practice: window.piPractice({el,randInt,pick,shuffle,st,progress,saveProgress,correct,wrong,setPrompt,nextQuestion,vnNum,clockSvg,audio}),
+    blocks: {icon:'🧱',label:'Khối số'},
+    practice: window.piPractice({el,randInt,pick,shuffle,st,progress,saveProgress,correct:complete,wrong,setPrompt,nextQuestion,vnNum,clockSvg,audio}),
     // 1. Cộng trừ bằng hình: chạm để đếm, phép trừ gạch bớt hình
     calc: {
       icon: '➕', label: 'Cộng trừ',
       render(area) {
-        const max = level('calc') === 1 ? 5 : 10;
+        const max = [6,8,10,12,15,20][st.chapter-1];
         const isAdd = Math.random() < 0.6;
         let a, b;
         if (isAdd) { a = randInt(1, max - 1); b = randInt(1, max - a); } else { a = randInt(2, max); b = randInt(1, a - 1); }
@@ -193,9 +198,9 @@
     neighbor: {
       icon: '🔢', label: 'Trước – sau',
       render(area) {
-        const max = level('neighbor') === 1 ? 10 : 20;
+        const max = [20,30,40,60,80,100][st.chapter-1];
         const after = Math.random() < 0.5;
-        const n = after ? randInt(0, max - 1) : randInt(1, max);
+        const n=randInt(max-9,max-1);
         const ans = after ? n + 1 : n - 1;
         const start = Math.max(0, Math.min(ans - 3, max - 6));
         const line = el('div', 'mt-line');
@@ -236,7 +241,7 @@
           { emoji: '🦆', name: 'chú vịt', place: 'dưới ao', come: 'bơi tới', go: 'lên bờ', scene: '💧' }
         ];
         const s = pick(STORIES);
-        const max = level('story') === 1 ? 5 : 10;
+        const max = [6,8,10,12,15,20][st.chapter-1];
         const isAdd = Math.random() < 0.5;
         let a, b;
         if (isAdd) { a = randInt(1, max - 1); b = randInt(1, max - a); } else { a = randInt(2, max); b = randInt(1, a - 1); }
@@ -301,7 +306,8 @@
         const COLORS = ['#FF6B6B', '#4DABF7', '#51CF66', '#FFD43B', '#B197FC', '#FF922B'];
         const isLong = Math.random() < 0.5;
         const askMax = Math.random() < 0.5;
-        const sizes = isLong ? shuffle([35, 50, 65, 80, 95]).slice(0, 3) : shuffle([2, 3, 4, 5, 6, 7]).slice(0, 3);
+        const gap=23-3*st.chapter;
+        const sizes=isLong?shuffle([92-2*gap,92-gap,92]):shuffle(st.chapter<=2?[2,4,7]:st.chapter<=4?[3,5,6]:[5,6,7]);
         const target = askMax ? Math.max(...sizes) : Math.min(...sizes);
         const colors = shuffle(COLORS);
         const word = isLong ? (askMax ? 'dài nhất' : 'ngắn nhất') : (askMax ? 'cao nhất' : 'thấp nhất');
@@ -338,9 +344,9 @@
       icon: '🕐', label: 'Đồng hồ',
       render(area) {
         const h = randInt(1, 12);
-        const opts = numChoices(h, 1, 12, 3);
+        const opts = numChoices(h, 1, 12, st.chapter<3?2:3);
         const hint = ['Con nhìn kim ngắn chỉ vào số mấy nhé! Kim dài chỉ số mười hai là giờ đúng.'];
-        if (Math.random() < 0.5) {
+        if (Math.random() < (6-st.chapter)/5) {
           // Nhìn 1 đồng hồ -> chọn giờ
           area.appendChild(clockSvg(h, 'big'));
           area.appendChild(choiceRow(opts, v => {
@@ -383,11 +389,12 @@
         ];
         const obj = pick(OBJECTS);
         const animals = shuffle(ANIMALS).slice(0, 4);
-        const target = pick(POS);
+        const target=pick(st.chapter<=2?POS.slice(0,2):POS);
         const grid = el('div', 'mt-pos-grid');
         const center = el('div', 'mt-pos-center', obj.emoji);
         grid.appendChild(center);
         POS.forEach((p, i) => {
+          if(st.chapter<=2&&i>=2)return;
           const a = animals[i];
           const b = el('button', `mt-pos-animal pos-${p.key}`, a.emoji);
           b.addEventListener('click', () => {
@@ -427,8 +434,7 @@
     Object.entries(MODES).forEach(([key, m]) => {
       const b = el('button', `mt-mode${key === st.mode ? ' active' : ''}`);
       b.append(el('span', 'mt-mode-icon', m.icon), el('span', 'mt-mode-label', m.label));
-      const lv = level(key);
-      if (key in LEVELED && lv === 2) b.appendChild(el('span', 'mt-mode-lv', 'Cấp 2'));
+
       b.addEventListener('click', () => {
         audio().playPop();
         selectMode(key);
@@ -436,10 +442,15 @@
       modesEl.appendChild(b);
     });
   }
-  const LEVELED = { calc: 1, neighbor: 1, story: 1 };
+
 
   function selectMode(key) {
-    MODES[key].home?.();
+    if(key==='blocks'){
+      window.goToTab('lessons');
+      window.lessons.chooseChapter(window.lessons.lessonById('blocks'));
+      return;
+    }
+    MODES.practice.home(key==='practice'?null:MODES[key].label);
     st.mode = key;
     renderModes();
     nextQuestion();
@@ -452,7 +463,12 @@
     audio().stopAll();
     areaEl.innerHTML = '';
     areaEl.className = `mt-area mode-${st.mode}`;
-    MODES[st.mode].render(areaEl);
+    st.onAnswer=null;
+    const mode=MODES[st.mode];
+    MODES.practice.render(areaEl,st.mode==='practice'?null:{
+      back:()=>selectMode('practice'),
+      render:(area,level)=>{st.chapter=level;mode.render(area)}
+    });
   }
 
   $('mtReplay').addEventListener('click', () => {
@@ -462,7 +478,7 @@
 
   function enter() {
     if (!st.mode) {
-      st.mode = 'calc';
+      st.mode = 'practice';
       renderModes();
       nextQuestion();
       return;

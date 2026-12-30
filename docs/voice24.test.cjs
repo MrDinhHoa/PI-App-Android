@@ -46,7 +46,9 @@ for(let level=1;level<=6;level++){
  for(let step=0;step<5;step++){
  book[level]={seed:10963,round:0,step};
  seq=null;
+ for(let k=1;k<level;k++)book[k].round=1;
  items()[j].click();
+ items()[level-1].click();
  const title=area.querySelector('.pi-task')?.textContent;
  if(!seq?.length)errors.push(name);
  const old=seq;seq=null;
@@ -77,6 +79,6 @@ console.log('decode',decoded);
 const played=await p.evaluate(async()=>kidsAudio.playUrl(kidsAudio.resolveClipUrl('Con tô theo nét mẫu nhé')));
 console.log('play',played);
 
-if(!played||decoded[1].length||result.missing.length||result.errors.length||result.count!==1230)process.exitCode=1;
+if(!played||decoded[1].length||result.missing.length||result.errors.length||result.count!==1200)process.exitCode=1;
 }finally{web.close();await browser.close()}
 })();
