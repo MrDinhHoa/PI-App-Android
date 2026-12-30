@@ -686,7 +686,8 @@
         hero.classList.add('jump');
         celebrate();
         const praise={web:'Con cứu được gà con rồi',spark:'Sóc đã đầy năng lượng rồi',orbit:'Mèo Máy đến nơi rồi'};
-        say([praise[kind]]).then(()=>later(round,250));
+        const flight=kind==='web'?new Promise(resolve=>setTimeout(resolve,2100)):Promise.resolve();
+        Promise.all([flight,say([praise[kind]])]).then(()=>later(round,250));
       }
       function tile(v,fn){
         const b=el('button','pi-btn quest-tile',v);
@@ -698,24 +699,45 @@
       if(kind==='web'){
         const length=Math.min(8,4+Math.floor(score/2));
         const start=randInt(1,Math.min(90,1+score*3));
-        let next=start,prev;
-        hint.textContent='Nối tơ từ '+start+' đến '+(start+length-1)+' để cứu 🐥';
-        hint.textContent=hint.textContent.replace('🐥','');hint.append(picture('🐥'));
+        let next=start;
+        hint.textContent='Gỡ tơ từ '+start+' đến '+(start+length-1)+' để cứu gà con';
         announce([...(score===0?['Con chạm các số từ bé đến lớn để cứu gà con nhé']:[]),'Bắt đầu từ số',String(start),'Đến số',String(start+length-1)]);
+        const chick=el('div','silk-chick');
+        const bird=picture('🐥');
+        bird.querySelector('img').src='icons/pi26/front-facing-baby-chick.png';
+        chick.append(bird);
         const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
-        svg.setAttribute('viewBox','0 0 100 100');svg.setAttribute('preserveAspectRatio','none');
-        board.append(svg);
-        shuffle(Array.from({length},(_,i)=>start+i)).forEach(v=>tile(v,b=>{
-          if(v!==next)return miss(b);
-          const pos=[(b.offsetLeft+b.offsetWidth/2)*100/board.clientWidth,(b.offsetTop+b.offsetHeight/2)*100/board.clientHeight];
-          if(prev){
-            const line=document.createElementNS(svg.namespaceURI,'line');
-            ['x1','y1','x2','y2'].forEach((k,i)=>line.setAttribute(k,[...prev,...pos][i]));
-            svg.append(line);
+        svg.setAttribute('viewBox','0 0 100 100');
+        svg.setAttribute('preserveAspectRatio','none');
+        board.append(chick,svg);
+        // Một nút giữ một phần mạng tơ. Tọa độ theo phần trăm để khớp cả khi xoay máy.
+        const point=(i,r)=>{
+          const angle=i*2*Math.PI/length-Math.PI/2;
+          return [50+40*r*Math.cos(angle),50+37*r*Math.sin(angle)];
+        };
+        shuffle(Array.from({length},(_,i)=>start+i)).forEach((v,i)=>{
+          const [x,y]=point(i,1);
+          const strand=document.createElementNS(svg.namespaceURI,'path');
+          let d='M'+x+','+y+' L'+point(i,.29);
+          for(const r of [.33,.57,.86]){
+            d+=' M'+point(i,r)+' Q'+point(i+.5,r*.68)+' '+point(i+1,r);
           }
-          prev=pos;next++;b.disabled=true;b.classList.add('lit');audio().playPop();
-          if(next===start+length)success();
-        }));
+          strand.setAttribute('d',d);
+          strand.setAttribute('vector-effect','non-scaling-stroke');
+          svg.append(strand);
+          const node=tile(v,b=>{
+            if(v!==next)return miss(b);
+            next++;b.disabled=true;b.classList.add('lit');audio().playPop();
+            strand.classList.add('loose');
+            setTimeout(()=>strand.remove(),260);
+            if(next===start+length){
+              chick.classList.add('released');
+              success();
+            }
+          });
+          node.style.left=x+'%';node.style.top=y+'%';
+        });
+
       }else if(kind==='spark'){
         const x=randInt(1,Math.min(10,3+score)),y=randInt(1,5);
         const minus=score>=2&&Math.random()<.5;

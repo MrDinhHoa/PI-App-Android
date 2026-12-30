@@ -203,3 +203,4 @@ Use node docs/chapter25.test.cjs with Playwright and Chrome for offline image an
 
 ## v27
 js/illustrations.js enhances pictographs inside main and sticker views, preserving textContent, controls and existing pi-art. Source https://github.com/microsoft/fluentui-emoji (MIT, icons/pi26/LICENSE.txt). Keep sw.js precache in sync. Run node docs/legacy27.test.cjs and node docs/chapter25.test.cjs with Chrome and Playwright.
+## v28 · Silk rescue — js/minigame-more.js uses one SVG path per number. docs/chapter25.test.cjs checks wrong picks, progressive removal and flight.

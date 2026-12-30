@@ -2884,3 +2884,29 @@ body {
 #mgLobby .mg-card.quest-orbit {background:linear-gradient(145deg,#314582,#634096);border-color:#829cf8}
 .pt-palette {padding-right:14px;box-sizing:border-box}
 .pt-crayon {box-shadow:inset 0 7px 8px #ffffff40,inset 0 -9px 10px #41200522,0 5px 8px #5533121a}
+
+/* Gỡ từng sợi tơ, thả gà con. */
+.quest-field.quest-web {position:relative;overflow:hidden;gap:0;background:radial-gradient(ellipse at 50% 58%,#9570bd,#483578 68%,#352654)}
+.quest-web .quest-hero {position:absolute;left:3%;top:5%;font-size:36px}
+.quest-web .quest-hero .pi-art:last-child {font-size:26px;right:-12px}
+.quest-web .quest-hint {font-size:clamp(20px,3.9vh,34px);max-width:72%;margin-top:14px}
+.quest-web .quest-board {display:block;flex:1;min-height:0;width:min(96%,780px,102vh);padding:0;container-type:size}
+.quest-web .quest-tile {position:absolute;transform:translate(-50%,-50%);width:clamp(64px,18cqh,88px);height:clamp(64px,18cqh,88px);font-size:clamp(28px,9cqh,42px);box-shadow:0 5px #ccb8f3,0 10px 20px #24124455}
+.quest-web .quest-tile.lit {background:#aeffe2;color:#165941;border-color:#ebfff7;box-shadow:0 4px #50bda1}
+.quest-web .quest-tile.anim-shake {animation:silkWrong .35s ease;background:#ffc5bd}
+@keyframes silkWrong {25%,75%{translate:-7px}50%{translate:7px}}
+.quest-web .quest-board svg {fill:none;stroke:#f6ecffdf;stroke-width:3;stroke-linecap:round;pointer-events:none}
+.quest-web path {transition:opacity .24s,transform .24s;transform-origin:center}
+.quest-web path.loose {opacity:0;transform:scale(.55)}
+.silk-chick {position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:clamp(60px,21cqh,108px);line-height:1;filter:drop-shadow(0 8px 12px #3b1a553d);pointer-events:none}
+.silk-chick.released {z-index:2;animation:flyFree 1.6s .25s ease-in both}
+.silk-chick.released::before,.silk-chick.released::after {content:'';position:absolute;width:38%;height:22%;top:55%;background:linear-gradient(#fff5a2,#ffbd29);border-radius:85% 10% 65% 20%;transform-origin:right center;right:81%;animation:wingBeat .16s ease-in-out infinite alternate}
+.silk-chick.released::after {left:81%;scale:-1 1;transform-origin:center}
+@keyframes wingBeat {from{transform:rotate(-38deg)}to{transform:rotate(45deg)}}
+@keyframes flyFree {
+  0% {transform:translate(-50%,-50%)}
+  20% {transform:translate(-80%,-68%) rotate(-12deg)}
+  55% {transform:translate(4cqw,-29cqh) rotate(10deg)}
+  77% {opacity:1;transform:translate(26cqw,-32cqh) rotate(5deg)}
+  100% {opacity:0;transform:translate(57cqw,-66cqh) scale(.52) rotate(15deg)}
+}

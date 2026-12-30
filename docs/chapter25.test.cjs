@@ -71,7 +71,19 @@ for(const k of ['web','spark','orbit']){
  const list=await tiles.allTextContents();
  const order=k==='web'?list.sort((a,b)=>a-b):k==='spark'?[String(hint.match(/\d+/g).map(Number).reduce((a,b)=>a+b))]:hint.split('   ')[1].split(' → ');
  if(k==='orbit')await p.waitForTimeout(3450);
- for(const v of order)await tiles.filter({hasText:new RegExp('^'+v+'$')}).click({force:true});
+ if(k==='web'){
+   await tiles.filter({hasText:order[1]}).click();
+   assert.equal(await field.locator('path:not(.loose)').count(),order.length);
+ }
+ for(const [i,v] of order.entries()){
+   await tiles.filter({hasText:new RegExp('^'+v+'$')}).click({force:true});
+   if(k==='web')assert.equal(await field.locator('path:not(.loose)').count(),order.length-i-1);
+ }
+ if(k==='web'){
+   await p.waitForTimeout(1950);
+   assert.equal(await field.locator('path').count(),0);
+   assert.equal(await field.locator('.silk-chick').evaluate(el=>getComputedStyle(el).opacity),'0');
+ }
  console.log(k,await field.locator('.quest-hint').textContent());
  assert.match(await field.locator('.quest-hint').textContent(),/Giỏi/);
  await p.locator('.mg-play:not(.is-hidden) .ls-home').first().click();
@@ -90,7 +102,7 @@ const audit=await p.evaluate(async()=>{
  for(const url of urls){
    try{await ac.decodeAudioData(await (await fetch(url)).arrayBuffer())}catch{bad.push(url)}
  }
- const images=(await (await caches.open('behocvui-v27')).keys()).filter(req=>req.url.includes('/icons/pi26/'));
+ const images=(await (await caches.open('behocvui-v28')).keys()).filter(req=>req.url.includes('/icons/pi26/'));
  for(const req of images){
    const img=new Image();img.src=req.url;
    try{await img.decode()}catch{bad.push(req.url)}
