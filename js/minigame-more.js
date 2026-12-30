@@ -284,6 +284,27 @@
   // ======================================================================
   // 2. SIÊU THỊ CỦA BÉ: chạm hàng trên kệ để bỏ vào giỏ đúng số lượng, rồi thanh toán
   // ======================================================================
+  // Giữ nhãn chữ cho trình đọc màn hình và khi ảnh chưa tải được.
+  const pictures={
+    '🕷️':'spider','🐿️':'chipmunk','🐱':'cat-face','🛒':'shopping-cart',
+    '🍎':'red-apple','🍊':'tangerine','🍌':'banana','🍓':'strawberry','🥕':'carrot',
+    '🥚':'egg','🧁':'cupcake','🍇':'grapes','🥛':'glass-of-milk','🌽':'ear-of-corn',
+    '🌙':'crescent-moon','🪐':'ringed-planet','🚀':'rocket','🌟':'glowing-star',
+    '☀️':'sun','🤖':'robot','🐥':'baby-chick','⚡':'high-voltage','🕸️':'spider-web'
+  };
+  function picture(mark){
+    const span=el('span','pi-art',mark);
+    const img=new Image();
+    img.alt='';img.draggable=false;
+    img.onload=()=>span.classList.add('loaded');
+    img.src='icons/pi26/'+pictures[mark]+'.png';
+    span.append(img);return span;
+  }
+  function illustrated(node,mark){
+    node.replaceChildren(picture(mark));return node;
+  }
+  illustrated($('mgCardMarket').querySelector('.mg-card-icon'),'🛒');
+
   const MK_PRODUCTS = [
     { emoji: '🍎', name: 'quả táo' }, { emoji: '🍊', name: 'quả cam' }, { emoji: '🍌', name: 'quả chuối' },
     { emoji: '🍓', name: 'quả dâu' }, { emoji: '🥕', name: 'củ cà rốt' }, { emoji: '🥚', name: 'quả trứng' },
@@ -306,7 +327,7 @@
     order.forEach(({p,n},i)=>{
       if(i)voice.push('và');
       voice.push(String(n),p.name);
-      note.append(el('div','',n+' × '+p.emoji));
+      const line=el('div','',n+' × ');line.append(picture(p.emoji));note.append(line);
     });
     const shelves=el('div','shop-shelves'),cart=el('div','shop-cart');
     const basket=el('div','shop-bin'),msg=el('strong','shop-msg','Kéo vào giỏ 🛒');
@@ -317,9 +338,9 @@
     const reset=()=>{msg.textContent='Chạm món để trả lại';msg.classList.remove('oops')};
     function add(p){
       if(!ready())return;
-      if(goods.length>=12){msg.textContent='Thừa rồi';return}
+      if(goods.length>=12){msg.textContent='Thừa rồi';audio().speakSequence(['Thừa rồi']);return}
       reset();audio().playPop();
-      const item=el('button','shop-unit',p.emoji);
+      const item=illustrated(el('button','shop-unit'),p.emoji);item.setAttribute('aria-label','Trả lại '+p.name);
       goods.push(p);
       item.onclick=()=>{
         if(!ready())return;
@@ -329,13 +350,13 @@
       basket.append(item);
     }
     arrange(kinds.slice(0,level<3?6:8)).forEach(p=>{
-      const source=el('button','shop-product',p.emoji);
+      const source=illustrated(el('button','shop-product'),p.emoji);
       source.setAttribute('aria-label',p.name);
       source.onclick=e=>{if(!e.detail)add(p)};
       source.onpointerdown=e=>{
         if(!ready()||!e.isPrimary)return;
         source.setPointerCapture(e.pointerId);
-        const ghost=el('span','shop-ghost',p.emoji);
+        const ghost=illustrated(el('span','shop-ghost'),p.emoji);
         host.append(ghost);
         function inside(ev){
           const r=basket.getBoundingClientRect();
@@ -362,7 +383,8 @@
       const error=wrongItem?'Sai món':delta.some(v=>v>0)?'Thừa rồi':delta.some(v=>v<0)?'Còn thiếu':'';
       if(error){
         msg.textContent=error;msg.classList.add('oops');
-        onWrong(basket,error==='Còn thiếu'?['Con lấy thêm nhé']:['Chưa đúng rồi, con thử lại nhé']);
+        const feedback={'Còn thiếu':['Còn thiếu rồi'],'Thừa rồi':['Thừa rồi','Chạm vào món trong giỏ để trả lại nhé'],'Sai món':['Chưa đúng món rồi','Chạm vào món trong giỏ để trả lại nhé']};
+        onWrong(basket,feedback[error]);
         return;
       }
       done=true;msg.textContent='Đúng và đủ rồi!';msg.classList.remove('oops');onWin(pay);
@@ -370,7 +392,7 @@
     cart.append(msg,basket,pay);
     host.replaceChildren(note,shelves,cart);
     host.classList.add('pi-shop');
-    return voice;
+    return turn===0?['Siêu thị của Pi','Con kéo hàng vào giỏ rồi tự đếm nhé',...voice,'Đếm xong, con bấm thanh toán nhé']:voice;
   };
   const mk={score:0,token:0};
   const mkTimer=makeTimer($('mkTimerFill'),mkEnd);
@@ -380,7 +402,7 @@
     mk.voice=window.piMarket($('mkField'),Math.min(6,1+Math.floor(mk.score/2)),mk.score,mkTimer.active,()=>{
       $('mkScore').textContent=++mk.score;
       celebrate();
-      audio().speakSequence(['Đúng rồi! Cảm ơn con, con mua giỏi quá!']).then(()=>{
+      audio().speakSequence(['Đúng và đủ rồi']).then(()=>{
         if(token===mk.token&&mkTimer.running)mkNewOrder();
       });
     },(node,parts)=>{bounce(node,'anim-shake');audio().playBoing();audio().speakSequence(parts)});
@@ -399,7 +421,7 @@
   function mkEnd() {
     mkTimer.stop();
     mk.token++;
-    MG.showResult({ score: mk.score, bestKey: 'beHocVui.marketBest.v1', icon: '🛒', unit: 'giỏ hàng', verb: 'Hết giờ rồi! Con đi chợ được' });
+    MG.showResult({ score: mk.score, bestKey: 'beHocVui.marketBest.v1', icon: '🛒', unit: 'giỏ hàng', verb: 'Con đã hoàn thành' });
   }
 
 
@@ -621,14 +643,16 @@
     const card=el('button','mg-card ready quest-'+kind);
     const bestKey='beHocVui.'+id+'Best.v1';
     card.dataset.bestKey=bestKey;
-    card.append(el('span','mg-card-icon',icon),el('span','mg-card-title',title),
+    card.append(illustrated(el('span','mg-card-icon'),icon),el('span','mg-card-title',title),
       el('span','mg-card-cost','🔑 x1 · ⏱️ 2 phút'),el('span','mg-card-best'));
     $('mgLobby').querySelector('.mg-cards').append(card);
     const scene=el('div','mg-play is-hidden');
     scene.dataset.view=id;
     const bar=el('div','mg-topbar'), stop=el('button','ls-home','🏠'), label=el('strong','quest-label',title);
     const clock=el('div','mg-timer'),fill=el('div','mg-timer-fill'),scoreEl=el('div','mg-score');
-    clock.append(fill);bar.append(stop,label,clock,scoreEl);
+    const replay=el('button','ls-home ls-replay','🔊');
+    replay.setAttribute('aria-label','Nghe lại');
+    clock.append(fill);bar.append(stop,label,replay,clock,scoreEl);
     const field=el('div','quest-field quest-'+kind);
     scene.append(bar,field);$('mgLobby').parentElement.append(scene);
     let score=0,token=0,locked=false;
@@ -636,13 +660,19 @@
     function end(){
       if(!timer.running)return;
       timer.stop();token++;
-      MG.showResult({score,bestKey,icon,unit:'ngôi sao',verb:'Con được'});
+      MG.showResult({score,bestKey,icon,unit:'điểm',verb:'Con được'});
     }
     function round(){
       const turn=++token;
       locked=false;
       scoreEl.textContent='⭐ '+score;
-      const hero=el('div','quest-hero',icon);
+      const hero=illustrated(el('div','quest-hero'),icon);
+      hero.append(picture({web:'🕸️',spark:'⚡',orbit:'🤖'}[kind]));
+      const say=parts=>audio().speakSequence(parts,{gap:85,rate:0.9});
+      function announce(parts){
+        replay.onclick=()=>{if(timer.active()&&!locked) say(parts)};
+        say(score===0?[title,...parts]:parts);
+      }
       const board=el('div','quest-board');
       const hint=el('strong','quest-hint');
       field.replaceChildren(hero,hint,board);
@@ -653,20 +683,24 @@
         locked=true;score++;scoreEl.textContent='⭐ '+score;
         hint.textContent='✨ Giỏi quá!';
         hero.classList.add('jump');
-        celebrate();later(round,1050);
+        celebrate();
+        const praise={web:'Con cứu được gà con rồi',spark:'Sóc đã đầy năng lượng rồi',orbit:'Mèo Máy đến nơi rồi'};
+        say([praise[kind]]).then(()=>later(round,250));
       }
       function tile(v,fn){
         const b=el('button','pi-btn quest-tile',v);
+        if(pictures[v])illustrated(b,v);
         b.onclick=()=>{if(timer.active()&&!locked&&turn===token)fn(b)};
         board.append(b);return b;
       }
-      function miss(b){bounce(b,'anim-shake');audio().playBoing()}
+      function miss(b){bounce(b,'anim-shake');audio().playBoing();if(kind!=='orbit')say([kind==='web'?'Con tìm số tiếp theo nhé':'Con tính lại cùng cô nhé'])}
       if(kind==='web'){
         const length=Math.min(8,4+Math.floor(score/2));
         const start=randInt(1,Math.min(90,1+score*3));
         let next=start,prev;
         hint.textContent='Nối tơ từ '+start+' đến '+(start+length-1)+' để cứu 🐥';
-        audio().speakSequence(['Con chọn các số từ bé đến lớn nhé']);
+        hint.textContent=hint.textContent.replace('🐥','');hint.append(picture('🐥'));
+        announce([...(score===0?['Con chạm các số từ bé đến lớn để cứu gà con nhé']:[]),'Bắt đầu từ số',String(start),'Đến số',String(start+length-1)]);
         const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
         svg.setAttribute('viewBox','0 0 100 100');svg.setAttribute('preserveAspectRatio','none');
         board.append(svg);
@@ -686,7 +720,7 @@
         const minus=score>=2&&Math.random()<.5;
         const target=minus?x:x+y;
         hint.textContent='Nạp điện ⚡ '+(minus?(x+y)+' − '+y:x+' + '+y)+' = ?';
-        audio().speakSequence([String(minus?x+y:x),minus?'trừ':'cộng',String(y),'bằng mấy'],{gap:65});
+        announce([...(score===0?['Con tính rồi chạm vào đáp án để giúp bạn Sóc nhé']:[]),String(minus?x+y:x),minus?'trừ':'cộng',String(y),'bằng mấy']);
         const pool=Array.from({length:7},(_,i)=>target+i-3).filter(v=>v>=0&&v!==target);
         shuffle([target,...shuffle(pool).slice(0,3)]).forEach(v=>{
           const b=tile(v,node=>{
@@ -697,18 +731,27 @@
         });
         field.classList.remove('charged');
       }else{
-        const icons=shuffle(['🌙','🪐','🚀','🌟','☀️','🌎']);
+        const icons=shuffle(['🌙','🪐','🚀','🌟','☀️','🤖']);
         const route=shuffle(icons).slice(0,Math.min(5,2+Math.floor(score/2)));
         let index=0;
-        const show=()=>{
-          locked=true;hint.textContent='Ghi nhớ đường bay   '+route.join(' → ');
-          later(()=>{locked=false;hint.textContent='Chạm theo đường bay vừa thấy'},2300+route.length*450);
+        let preview=0;
+        const show=(retry=false)=>{
+          const stamp=++preview;
+          index=0;locked=true;
+          board.querySelectorAll('button').forEach(b=>{b.disabled=false;b.classList.remove('lit')});
+          hint.textContent='Ghi nhớ đường bay   ';
+          route.forEach((mark,i)=>{if(i)hint.append(' → ');hint.append(picture(mark))});
+          say(retry?['Mình xem lại đường bay nhé']:score===0?[title,'Con nhớ đường bay nhé']:['Con nhớ đường bay nhé']);
+          later(()=>{
+            if(stamp!==preview)return;
+            locked=false;hint.textContent='Chạm theo đường bay vừa thấy';
+            say(['Con chạm các hình theo thứ tự vừa thấy nhé']);
+          },2300+route.length*450);
         };
+        replay.onclick=()=>{if(timer.active()&&(!locked||index<route.length))show(true)};
         icons.forEach(v=>tile(v,b=>{
           if(v!==route[index]){
-            miss(b);index=0;
-            board.querySelectorAll('button').forEach(x=>{x.disabled=false;x.classList.remove('lit')});
-            show();return;
+            miss(b);show(true);return;
           }
           b.disabled=true;b.classList.add('lit');audio().playPop();
           if(++index===route.length)success();

@@ -1,8 +1,32 @@
-const CACHE_NAME = 'behocvui-v25';
+const CACHE_NAME = 'behocvui-v26';
 
 const CORE_ASSETS = [
   './',
   './index.html',
+  './icons/pi26/baby-chick.png',
+  './icons/pi26/banana.png',
+  './icons/pi26/basket.png',
+  './icons/pi26/carrot.png',
+  './icons/pi26/cat-face.png',
+  './icons/pi26/chipmunk.png',
+  './icons/pi26/crescent-moon.png',
+  './icons/pi26/cupcake.png',
+  './icons/pi26/ear-of-corn.png',
+  './icons/pi26/egg.png',
+  './icons/pi26/glass-of-milk.png',
+  './icons/pi26/glowing-star.png',
+  './icons/pi26/grapes.png',
+  './icons/pi26/high-voltage.png',
+  './icons/pi26/red-apple.png',
+  './icons/pi26/ringed-planet.png',
+  './icons/pi26/robot.png',
+  './icons/pi26/rocket.png',
+  './icons/pi26/shopping-cart.png',
+  './icons/pi26/spider-web.png',
+  './icons/pi26/spider.png',
+  './icons/pi26/strawberry.png',
+  './icons/pi26/sun.png',
+  './icons/pi26/tangerine.png',
   './manifest.json',
   './css/style.css',
   './js/profiles.js',
@@ -58,6 +82,11 @@ self.addEventListener('install', (event) => {
 
     // Tải trước giọng cô cho các câu sinh ngẫu nhiên, kể cả số 0–100.
     const shared = new Set([
+      'không','một','hai','ba','bốn','năm','sáu','bảy','tám','chín','mười','thêm','bớt đi','còn lại mấy','có tất cả mấy',
+      'chú vịt','con cá','quả bóng','con bọ rùa','bông hoa','chú gà con','con rùa','khu trò chơi',
+      'khu trò chơi! con chọn một trò để chơi nhé','khu trò chơi! con học xong một bài để nhận chìa khóa nhé',
+      'con chưa có chìa khóa. con học xong một bài để nhận chìa khóa nhé',
+      'con được','ngôi sao','kỷ lục mới! con giỏi quá','mắt con cần nghỉ một chút. con học bài tiếp để nhận chìa khóa nhé',
       'con mua giúp mẹ','quả táo','quả cam','quả chuối','quả dâu','củ cà rốt','quả trứng','chiếc bánh',
       'chùm nho','hộp sữa','bắp ngô','con lấy thêm nhé','chưa đúng rồi, con thử lại nhé',
       'hoàn thành bài học rồi! cô tặng con ba ngôi sao và một chìa khóa','đúng rồi! cảm ơn con, con mua giỏi quá',
@@ -86,7 +115,7 @@ self.addEventListener('install', (event) => {
     ]);
     const voiceIndex = await cache.match('./audio/voice/index.json');
     const voices = Object.entries(await voiceIndex.json())
-      .filter(([text, id]) => /^\d+$/.test(text) || id.startsWith('pi24_') || shared.has(text))
+      .filter(([text, id]) => /^\d+$/.test(text) || id.startsWith('pi24_') || id.startsWith('pi26_') || shared.has(text))
       .map(([,id]) => './audio/voice/' + id + '.mp3');
     for (let i=0; i<voices.length; i+=12) {
       await Promise.allSettled(voices.slice(i,i+12).map(path=>cache.add(path)));

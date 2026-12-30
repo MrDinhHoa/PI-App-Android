@@ -434,7 +434,7 @@
     if (window.spawnConfetti) window.spawnConfetti();
     audio().speakSequence([
       verb,
-      numWord(score),
+      String(score),
       `${unit}!`,
       isRecord ? 'Kỷ lục mới! Con giỏi quá!' : 'Con giỏi quá!',
       'Mắt con cần nghỉ một chút. Con học bài tiếp để nhận chìa khóa nhé!'

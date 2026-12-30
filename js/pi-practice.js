@@ -140,7 +140,7 @@ window.piPractice = function({el,randInt:R,pick,shuffle,st,progress,saveProgress
         }
       }
       saveProgress();
-      correct(node,typeof answer==='number'?[String(answer)]:[]);
+      correct(node,topic==='Siêu thị'?['Đúng và đủ rồi']:typeof answer==='number'?[String(answer)]:[]);
     }
 
     function prompt(title,answer) {

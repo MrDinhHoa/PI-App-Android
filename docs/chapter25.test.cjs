@@ -21,7 +21,8 @@ await p.reload({waitUntil:'domcontentloaded'});
 const assert=require('node:assert/strict');
 p.setDefaultTimeout(4000);
 await p.evaluate(()=>{
-kidsAudio.speakSequence=async()=>true;
+window.spoken=[];
+kidsAudio.speakSequence=async parts=>{window.spoken.push(parts);return true};
 document.querySelector('[data-tab=math]').click();
 mathLab.selectMode('practice');
 document.querySelectorAll('.pi-tabs button')[1].click();
@@ -46,6 +47,8 @@ wallet.addKeys(4);
 document.querySelector('[data-tab=games]').click();
 document.querySelector('#mgCardMarket').click();
 });
+await p.locator('#mkReplay').click();
+if(process.env.PI_SHOTS)await p.screenshot({path:'../market26.png'});
 const shelf=p.locator('#mkField .shop-product'),bin=p.locator('#mkField .shop-bin');
 const pay=p.locator('#mkField .shop-cart .pi-btn');
 await pay.click();
@@ -61,6 +64,8 @@ for(const k of ['web','spark','orbit']){
  await p.locator('#mgResultLobby').click();
  await p.locator('.mg-card.quest-'+k).click();
  const field=p.locator('.quest-field.quest-'+k);
+ await p.locator('.mg-play:not(.is-hidden) .ls-replay').click();
+ if(process.env.PI_SHOTS)await p.screenshot({path:'../'+k+'26.png'});
  const hint=await field.locator('.quest-hint').textContent();
  const tiles=field.locator('button');
  const list=await tiles.allTextContents();
@@ -71,5 +76,27 @@ for(const k of ['web','spark','orbit']){
  assert.match(await field.locator('.quest-hint').textContent(),/Giỏi/);
  await p.locator('.mg-play:not(.is-hidden) .ls-home').first().click();
 }
+const audit=await p.evaluate(async()=>{
+ const ac=new AudioContext(),bad=[],urls=new Set();
+ const map=await (await fetch('audio/voice/index.json')).json();
+ for(const [text,id] of Object.entries(map))if(id.startsWith('pi26_'))urls.add(kidsAudio.resolveClipUrl(text));
+ for(const parts of spoken){
+   if(!parts)continue;
+   for(const text of parts){
+     const url=kidsAudio.resolveClipUrl(text);
+     if(!url)bad.push(text);else urls.add(url);
+   }
+ }
+ for(const url of urls){
+   try{await ac.decodeAudioData(await (await fetch(url)).arrayBuffer())}catch{bad.push(url)}
+ }
+ const images=(await (await caches.open('behocvui-v26')).keys()).filter(req=>req.url.includes('/icons/pi26/'));
+ for(const req of images){
+   const img=new Image();img.src=req.url;
+   try{await img.decode()}catch{bad.push(req.url)}
+ }
+ return {bad,images:images.length,clips:urls.size,played:await kidsAudio.playUrl(kidsAudio.resolveClipUrl('Mèo Máy du hành'))};
+});
+console.log(audit);assert.equal(audit.images,24);assert.ok(audit.played);assert.deepEqual(audit.bad,[]);
 }finally{web.close();await browser.close()}
 })();

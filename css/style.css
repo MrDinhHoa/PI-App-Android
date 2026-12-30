@@ -2847,3 +2847,26 @@ body {
 .quest-spark.charged {box-shadow:inset 0 0 80px #ffdc33}
 .quest-hero.jump {animation:piFloat .3s infinite alternate}
 @keyframes piFloat {from{transform:translateY(-14px)}to{transform:translateY(14px)}}
+
+/* Fluent Emoji 3D • Microsoft, MIT • icons/pi26/LICENSE.txt */
+.pi-art {position:relative;display:inline-block;vertical-align:middle;line-height:1;width:1.2em;height:1.2em;pointer-events:none;user-select:none}
+.pi-art img {position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.pi-art.loaded {color:transparent;text-shadow:none}
+.quest-hero:after {display:none}
+.quest-hero {padding:8px;background:radial-gradient(circle at 35% 30%,#ffffff99,#ffffff21);box-shadow:inset 0 0 0 3px #ffffff50,0 8px 25px #1a0a4c44}
+.quest-hero .pi-art:last-child {position:absolute;right:-24px;top:0;font-size:40px;transform:rotate(14deg)}
+.quest-hero .pi-art:first-child {width:1.45em;height:1.45em}
+.quest-hint {text-align:center;white-space:pre-wrap}
+.quest-hint .pi-art {width:1.5em;height:1.5em}
+.quest-tile .pi-art {width:1.6em;height:1.6em}
+.shop-product .pi-art {width:1.48em;height:1.48em}
+.shop-note .pi-art {width:1.35em;height:1.35em}
+.shop-bin:empty::before {content:'';background:url('../icons/pi26/basket.png') center/contain no-repeat;width:100%;height:92px;opacity:.85}
+.shop-product .pi-art,.quest-tile .pi-art,.quest-hero .pi-art {filter:drop-shadow(0 5px 4px #27003d33)}
+.shop-unit .pi-art {max-width:100%;height:1em}
+.shop-ghost .pi-art {width:1.2em;height:1.2em}
+.quest-web .quest-hero .pi-art:first-child {filter:hue-rotate(37deg) saturate(1.7)}
+.quest-orbit .quest-hero {border:5px solid #92e2ff;box-shadow:0 0 26px #00a8ff}
+.quest-orbit .quest-hero::before {content:'';position:absolute;inset:26% -12%;border-radius:14px;background:linear-gradient(#e9fcff,#39adc5);z-index:0}
+.quest-spark .quest-hero {background:radial-gradient(#fff9af,#ffa000);box-shadow:0 0 24px #f8d477}
+@media(max-height:690px){.quest-hero{font-size:46px}.quest-board{gap:14px}.quest-hint{font-size:24px}}

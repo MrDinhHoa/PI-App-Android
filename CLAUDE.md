@@ -197,3 +197,6 @@ teacher() in js/pi-practice.js maps displayed numbers and operators to recorded 
 
 ## v25
 js/pi-practice.js stores book:<topic> by chapter (step, round, seed, gotKey) in existing profile storage. The chapter replaces per-question stars in practice only. js/minigame-more.js exports piMarket for practice and timed market, registers three adventures. Run node docs/voice24.test.cjs and node docs/chapter25.test.cjs with Chrome and Playwright. v25 shared voice list in sw.js.
+
+## v26
+Use node docs/chapter25.test.cjs with Playwright and Chrome for offline image and voice checks. New pi26_ files are precached with sw.js, including all 24 local PNGs from Microsoft Fluent Emoji (MIT, icons/pi26/LICENSE.txt). Local voice ledger ../Pi-voice26/usage.json. The orbit replay button repeats the same route.
