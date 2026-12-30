@@ -1,12 +1,12 @@
 window.piPractice = function({el,randInt:R,pick,shuffle,st,progress,saveProgress,correct,wrong,setPrompt,nextQuestion,clockSvg,audio}) {
-  let topic='Tập tô', writing=true, menu=true;
+  let view='play', topic='Tập tô', writing=true, menu=true;
   const groups={
     '✍️ Viết số':['Tập tô','Nhìn và viết','Nghe và viết','Đếm hình','Tính và viết'],
     '🔢 Dãy số':['Điền số','Đếm ngược','Cách hai','Liền trước','Liền sau','Ở giữa','Lớn nhất','Xếp tăng dần','Chục và đơn vị'],
     '🧮 Tính nhẩm':['Tìm số cộng','Tìm số đầu','Cộng ba số','Cộng rồi trừ','Tách số','Bạn của 10','So sánh','Đúng hay sai'],
     '📖 Chuyện kể':['Thỏ ăn cà rốt','Bãi xe','Chia kẹo','Chia đồ chơi','Đầu bếp'],
     '💡 Tư duy':['Quy luật hình','Khác biệt','Sudoku','Mê cung','Ghi nhớ','Đếm tam giác','Cân nặng','Giải mã','Đối xứng'],
-    '🛒 Đời sống':['Siêu thị','Xem giờ','Thứ trong tuần','Đo độ dài']
+    '🛒 Đời sống':['Siêu thị','Tính tiền thừa','Xem giờ','Thứ trong tuần','Đo độ dài']
   };
   // Dùng đúng chuỗi số đang hiển thị, kể cả sau khi xáo trộn đáp án.
   function teacher(topic,title,answer) {
@@ -37,7 +37,7 @@ window.piPractice = function({el,randInt:R,pick,shuffle,st,progress,saveProgress
       case 'Chia đồ chơi':return ['Con chia đều',x,'đồ chơi','cho hai bạn','Mỗi bạn được mấy món đồ chơi?'];
       case 'Đầu bếp':return ['Mỗi chiếc bánh cần',x,'quả trứng','Làm',y,'chiếc bánh cần mấy quả trứng?'];
       case 'Giải mã':return ['Một quả táo bằng',x,'Một quả lê bằng',y,'Cả hai quả bằng bao nhiêu?'];
-      case 'Siêu thị':return ['Chiếc bút giá',x,'xu','Con đưa mười xu','Con nhận lại mấy xu?'];
+      case 'Tính tiền thừa':return ['Chiếc bút giá',x,'xu','Con đưa mười xu','Con nhận lại mấy xu?'];
       case 'Đo độ dài':case 'Cân nặng':return [title];
       case 'Thứ trong tuần':return ['Hôm nay là',title.split('.')[0].slice('Hôm nay là '.length),'Ngày mai là thứ mấy?'];
       case 'Xem giờ':return ['Đồng hồ chỉ mấy giờ?'];
@@ -70,35 +70,79 @@ window.piPractice = function({el,randInt:R,pick,shuffle,st,progress,saveProgress
       const box=row('pi-group');
       groups[section].forEach(t=>{
         const item=button(t,()=>{topic=t;menu=false;nextQuestion()});
-        const total=progress['pi:'+t];
-        if(total)item.append(el('small','',total+' ⭐'));
+        const n=progress['level:'+t]||1;
+        const current=progress['book:'+t]?.[n];
+        item.append(el('small','', 'Ch. '+n+' · '+(current?.round&&!current.step?'✅':(current?.step||0)+'/5')));
         box.append(item);
       });
       return;
     }
-    const key='pi:'+topic, score=progress[key]||0;
-    const stageKey='level:'+topic, streakKey='streak:'+topic;
+    const key='pi:'+topic, stageKey='level:'+topic;
     const level=progress[stageKey]||1, advanced=level>=3;
     const levels=['Mầm non','Chồi xanh','Khám phá','Thông minh','Siêu nhí','Thử thách'];
-    const top=row();
-    top.append(button('‹ Các bài',()=>{menu=true;nextQuestion()}),el('strong','',topic+' · '+score+' ⭐'),button('Cấp '+level+' · '+levels[level-1],()=>{progress[stageKey]=level%6+1;progress[streakKey]=0;saveProgress();nextQuestion()}),button('Đổi câu ↻',nextQuestion));
+    const book=progress['book:'+topic] ||= {};
+    const chapter=book[level] ||= {step:0,round:0,seed:Math.floor(Math.random()*1e8)};
+    const step=chapter.step;
+    const back=()=>{menu=true;view='play';nextQuestion()};
+    const open=n=>{progress[stageKey]=n;view='play';saveProgress();nextQuestion()};
+    if(view==='done'){
+      row('pi-task').textContent='🏆 '+topic+' · Hoàn thành chương '+level;
+      row('pi-prize').textContent=chapter.gotKey?'+3 ⭐   +1 🔑':'+3 ⭐';
+      row().append(button('‹ Các bài',back),button('Chọn chương',()=>{view='map';nextQuestion()}),
+        button(level<6?'Chương tiếp theo ›':'Chơi lại ↻',()=>open(Math.min(6,level+1))));
+      setPrompt('Giỏi lắm, con đã hoàn thành cả 5 bài!',[chapter.gotKey?'Hoàn thành bài học rồi! Cô tặng con ba ngôi sao và một chìa khóa':'Con giỏi quá!']);
+      return;
+    }
+    if(view==='map'){
+      row().append(button('‹ Các bài',back),el('strong','',topic));
+      const grid=row('pi-group');
+      levels.forEach((name,i)=>{
+        const ch=book[i+1];
+        const b=button('Chương '+(i+1)+' · '+name,()=>open(i+1));
+        b.append(el('small','',ch?.round&&!ch.step?'✅ Đã xong · Chơi lại':(ch?.step||0)+'/5 bài'));
+        grid.append(b);
+      });
+      setPrompt('Mỗi chương 5 bài · Quà hoàn thành 3 ⭐ và 1 🔑',['Con chọn bài muốn chơi nhé']);
+      return;
+    }
+    saveProgress();
+    // Cùng một bài khi mở lại. Các đề số chạy qua một hoán vị không lặp.
+    let seed=(chapter.seed+step*7919+level*103)>>>0;
+    const R=(lo,hi)=>{seed=(Math.imul(1664525,seed)+1013904223)>>>0;return lo+Math.floor(seed/4294967296*(hi-lo+1))};
+    const pick=list=>list[R(0,list.length-1)];
+    const shuffle=list=>{
+      const copy=[...list];
+      for(let i=copy.length-1;i>0;i--){const j=R(0,i);[copy[i],copy[j]]=[copy[j],copy[i]]}
+      return copy;
+    };
+    const cycle=(lo,hi,offset=0)=>{
+      const size=hi-lo+1;
+      const stride=[3,7,11,13].find(p=>size%p!==0);
+      return lo+(chapter.seed+step*stride+offset)%size;
+    };
+    const top=row('pi-chapter');
+    top.append(button('‹ Các bài',back),button('Chương '+level+' · '+levels[level-1],()=>{view='map';nextQuestion()}),el('strong','',topic+' · Bài '+(step+1)+'/5'));
     const task=row('pi-task'), body=row(), actions=row();
     function win(node,answer) {
       if(st.solved)return;
-      if(!st.mistakes){
-        progress[key]=score+1;
-        progress[streakKey]=(progress[streakKey]||0)+1;
-        if(progress[streakKey]>=5){
-          progress[stageKey]=Math.min(6,level+1);
-          progress[streakKey]=0;
+      if(!st.mistakes)progress[key]=(progress[key]||0)+1;
+      chapter.step++;
+      if(chapter.step===5){
+        chapter.round++;
+        chapter.step=0;
+        chapter.seed=Math.floor(Math.random()*1e8);
+        view='done';
+        window.wallet.addStars(3);
+        chapter.gotKey=!window.parentLog||window.parentLog.canAwardKey(chapter.round>1);
+        if(chapter.gotKey){
+          window.wallet.addKeys(1);
+          window.parentLog?.keyAwarded();
         }
-      }else{
-        progress[streakKey]=0;
-        if(st.mistakes>=2)progress[stageKey]=Math.max(1,level-1);
       }
       saveProgress();
       correct(node,typeof answer==='number'?[String(answer)]:[]);
     }
+
     function prompt(title,answer) {
       task.textContent=title;
       const parts=teacher(topic,title,answer);
@@ -164,18 +208,28 @@ window.piPractice = function({el,randInt:R,pick,shuffle,st,progress,saveProgress
         if(topic==='Nghe và viết')actions.append(button('Gợi ý',()=>task.textContent='Số '+ans));
       }
     }
-    const a=R(2,[4,5,6,7,9,10][level-1]), b=R(1,level+2), c=R(1,Math.min(3,level+1)), sum=a+b;
+    const a=cycle(2,[6,6,7,8,9,10][level-1]), b=cycle(1,Math.min(8,level+4),3), c=R(1,Math.min(3,level+1)), sum=a+b;
     const max=[9,10,20,30,50,100][level-1];
-    const n=R(1,max-1), digit=R(0,max);
-    const fruit=shuffle(['🍎','🍐','🍊','🍇']);
+    const n=cycle(1,max-1), digit=cycle([0,5,11,21,31,51][level-1],max);
+    const pool=['🍎','🍐','🍊','🍇','🍓','🍋','🥝','🍒','🍉','🥭'].slice(0,level+4);
+    const first=pool.splice(cycle(0,pool.length-1),1)[0];
+    const fruit=[first,...shuffle(pool).slice(0,3)];
     switch(topic) {
       case 'Tập tô':return ask('Tô số '+digit,digit,true);
       case 'Nhìn và viết':return ask('Viết số '+digit,digit,true);
       case 'Nghe và viết':return ask('🔊 Nghe rồi viết số',digit,true);
-      case 'Đếm hình':return ask('🍎'.repeat(a),a);
+      case 'Đếm hình':{
+        const apples=cycle(level,level+4);
+        ask('🍎'.repeat(apples),apples);
+        task.style.letterSpacing=(level%3)*5+'px';
+        return;
+      }
       case 'Tính và viết':return pick([true,false])?ask(a+' + '+b+' = ?',sum):ask(sum+' − '+b+' = ?',a);
       case 'Điền số':return ask([n-1,'?',n+1].join('   ·   '),n);
-      case 'Đếm ngược':return ask([sum+2,sum+1,'?',sum-1].join('   ·   '),sum);
+      case 'Đếm ngược':{
+        const middle=cycle(2,max-2);
+        return ask([middle+2,middle+1,'?',middle-1].join('   ·   '),middle);
+      }
       case 'Cách hai':return ask([a,a+2,a+4,'?'].join('   ·   '),a+6);
       case 'Liền trước':return ask('?   →   '+n,n-1);
       case 'Liền sau':return ask(n+'   →   ?',n+1);
@@ -193,8 +247,8 @@ window.piPractice = function({el,randInt:R,pick,shuffle,st,progress,saveProgress
         const v=pick([sum,sum+1]);prompt(a+' + '+b+' = '+v+' ?');return choices(['Đúng','Sai'],v===sum?'Đúng':'Sai');
       }
       case 'Thỏ ăn cà rốt':{
-        const total=Math.min(b,4)+Math.min(a,5);
-        ask('Thỏ có '+total+' củ cà rốt, ăn '+Math.min(b,4)+' củ. Còn mấy củ?',Math.min(a,5));
+        const eaten=cycle(1,4), left=cycle(1,5,2), total=eaten+left;
+        ask('Thỏ có '+total+' củ cà rốt, ăn '+eaten+' củ. Còn mấy củ?',left);
         const tray=el('div','pi-row');tray.style.maxWidth='45%';body.prepend(tray);
         for(let i=0;i<total;i++)tray.append(button('🥕',x=>x.classList.toggle('faded')));
         return;
@@ -202,7 +256,7 @@ window.piPractice = function({el,randInt:R,pick,shuffle,st,progress,saveProgress
       case 'Bãi xe':return ask('🚗 Có '+a+' xe, thêm '+b+' xe, rồi '+c+' xe đi. Còn mấy xe?',sum-c);
       case 'Đầu bếp':return ask('🥚 Mỗi bánh cần '+c+' quả trứng. Làm '+a+' bánh cần mấy quả?',a*c);
       case 'Chia kẹo':case 'Chia đồ chơi':{
-        const share=Math.min(b,5);
+        const share=cycle(level,level+4);
         const item=topic==='Chia kẹo'?'🍬':'🧸';
         ask('Chia đều '+2*share+(item==='🍬'?' viên kẹo':' đồ chơi')+' cho hai bạn. Mỗi bạn có mấy món?',share);
         const tray=el('div','pi-share');body.prepend(tray);
@@ -240,18 +294,23 @@ window.piPractice = function({el,randInt:R,pick,shuffle,st,progress,saveProgress
         draw();return;
       }
       case 'Giải mã':return ask('🍎 = '+a+'     🍐 = '+b+'     🍎 + 🍐 = ?',sum);
-      case 'Siêu thị':return ask('🛍️ Mua bút giá '+a+' xu, đưa 10 xu. Nhận lại mấy xu?',10-a);
+      case 'Siêu thị':{
+        const parts=window.piMarket(body,level,step,()=>!st.solved&&body.isConnected,b=>win(b),wrong,shuffle);
+        setPrompt('Con tự đếm, rồi bấm Thanh toán nhé!',parts);
+        return;
+      }
+      case 'Tính tiền thừa':return ask('🛍️ Mua bút giá '+a+' xu, đưa 10 xu. Nhận lại mấy xu?',10-a);
       case 'Đo độ dài':{
         ask('Thanh màu cam dài bằng mấy ô vuông?',a);
         const ruler=el('div','pi-ruler');ruler.style.width=a*34+'px';body.prepend(ruler);return;
       }
       case 'Thứ trong tuần':{
-        const days=['Chủ nhật','Thứ hai','Thứ ba','Thứ tư','Thứ năm','Thứ sáu','Thứ bảy'],i=R(0,6);
+        const days=['Chủ nhật','Thứ hai','Thứ ba','Thứ tư','Thứ năm','Thứ sáu','Thứ bảy'],i=cycle(0,6);
         prompt('Hôm nay là '+days[i]+'. Ngày mai là thứ mấy?');
         return choices([0,1,2].map(j=>days[(i+j)%7]),days[(i+1)%7]);
       }
       case 'Xem giờ':{
-        const h=R(1,12),half=advanced?R(0,1):0,clock=clockSvg(h,'big');
+        const h=cycle(1,12),half=advanced?(level===6?1:R(0,1)):0,clock=clockSvg(h,'big');
         const hands=clock.querySelectorAll('line');
         if(half){
           hands[hands.length-2].setAttribute('y2',172);
@@ -261,11 +320,12 @@ window.piPractice = function({el,randInt:R,pick,shuffle,st,progress,saveProgress
         return choices([h+':00',h+':30',(h%12+1)+':00'],h+(half?':30':':00'));
       }
       case 'Quy luật hình':{
-        const seq=[fruit[0],fruit[1],fruit[1]],i=R(0,2);
+        const seq=[[0,1],[0,1,1],[0,1,2],[0,0,1,2],[0,1,2,1],[0,1,2,3]][level-1].map(i=>fruit[i]);
+        const i=R(0,seq.length-1);
         prompt([...seq,...seq,...seq.slice(0,i),'?'].join(''));return choices(fruit,seq[i]);
       }
       case 'Khác biệt':
-        prompt('Chạm vào hình khác biệt');return choices([...Array(5).fill(fruit[0]),fruit[1]],fruit[1]);
+        prompt('Chạm vào hình khác biệt');return choices([...Array(3+level).fill(fruit[0]),fruit[1]],fruit[1]);
       case 'Cân nặng':{
         const heavy=R(0,1);
         prompt('Bên nào nặng hơn?');
@@ -274,7 +334,7 @@ window.piPractice = function({el,randInt:R,pick,shuffle,st,progress,saveProgress
         body.append(beam);return choices(fruit.slice(0,2),fruit[heavy]);
       }
       case 'Đếm tam giác':{
-        const rays=R(2,advanced?4:3);
+        const rays=cycle(1+Math.floor((level-1)/2),5+Math.floor((level-1)/2));
         ask('Có tất cả bao nhiêu tam giác?',rays*(rays+1)/2);
         const fig=el('div','');
         fig.innerHTML='<svg width="230" height="160" stroke="#235daa" stroke-width="4"><path d="M5 150H225 '+Array.from({length:rays+1},(_,i)=>'M115 5L'+(5+i*220/rays)+' 150').join(' ')+'"/></svg>';
@@ -282,7 +342,7 @@ window.piPractice = function({el,randInt:R,pick,shuffle,st,progress,saveProgress
       }
       case 'Sudoku':{
         prompt('Mỗi hàng, cột và ô lớn có đủ bốn quả. Ô trống là gì?');
-        const grid=el('div','pi-grid'),blank=R(0,15);body.append(grid);
+        const grid=el('div','pi-grid'),blank=cycle(0,15);body.append(grid);
         let answer;
         for(let i=0;i<16;i++){
           const v=fruit[(i+[0,2,1,3][Math.floor(i/4)])%4];
@@ -292,7 +352,7 @@ window.piPractice = function({el,randInt:R,pick,shuffle,st,progress,saveProgress
         return choices(fruit,answer);
       }
       case 'Ghi nhớ':{
-        const nums=shuffle([1,2,3,4,5,6]),target=pick(nums);
+        const nums=shuffle([1,2,3,4,5,6]),target=cycle(1,6);
         prompt('Ghi nhớ vị trí các số nhé!');
         nums.forEach(v=>{const x=button(v,b=>check(v,target,b));x.disabled=true;body.append(x)});
         const token=st.token;
@@ -308,7 +368,7 @@ window.piPractice = function({el,randInt:R,pick,shuffle,st,progress,saveProgress
         const grid=el('div','pi-mirror');body.append(grid);
         const cells=[];
         for(let i=0;i<3;i++){
-          const pair=pick([[1,0],[0,1],[1,1]]);
+          const pair=[[1,0],[0,1],[1,1]][Math.floor((chapter.seed+step)/3**i)%3];
           pair.forEach(v=>grid.append(el('span',v?'lit':'')));
           pair.reverse().forEach(v=>{
             const x=button('',b=>b.classList.toggle('lit'));
@@ -320,12 +380,14 @@ window.piPractice = function({el,randInt:R,pick,shuffle,st,progress,saveProgress
       }
       case 'Xếp tăng dần':case 'Mê cung':{
         const maze=topic==='Mê cung';
-        const path=pick([
+        const path=[
           [1,2,3,4,8,7,6,5,9,10,11,12,16,15,14,13,17,18,19,20],
           [1,2,3,4,14,15,16,5,13,20,17,6,12,19,18,7,11,10,9,8],
           [1,10,11,20,2,9,12,19,3,8,13,18,4,7,14,17,5,6,15,16]
-        ]);
-        if(R(0,1))path.reverse();
+        ][step%3];
+        if(step>=3)path.reverse();
+        if(level%2===0)for(let i=0;i<20;i+=4)path.splice(i,4,...path.slice(i,i+4).reverse());
+        if(level>=4)path.forEach((v,i)=>path[i]=21-v);
         const list=maze?path:shuffle([a,sum,sum+c,sum+c+1]);
         const sorted=[...list].sort((x,y)=>x-y);
         prompt(maze?'Đi theo đường từ 1 đến 20':'Chọn từ bé đến lớn');
@@ -338,5 +400,5 @@ window.piPractice = function({el,randInt:R,pick,shuffle,st,progress,saveProgress
       }
     }
   }
-  return {icon:'✍️',label:'Viết & khám phá',render,home:()=>{menu=true},topic:()=>topic};
+  return {icon:'✍️',label:'Viết & khám phá',render,home:()=>{menu=true;view='play'},topic:()=>topic};
 };

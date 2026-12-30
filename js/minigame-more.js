@@ -290,133 +290,107 @@
     { emoji: '🧁', name: 'chiếc bánh' }, { emoji: '🍇', name: 'chùm nho' }, { emoji: '🥛', name: 'hộp sữa' },
     { emoji: '🌽', name: 'bắp ngô' }
   ];
-  const MK_BASKET_MAX = 10;
-
-  const mk = { token: 0, score: 0, order: [], basket: [], lock: false };
-  const mkOrderEl = $('mkOrder');
-  const mkShelf = $('mkShelf');
-  const mkBasket = $('mkBasket');
-  const mkScore = $('mkScore');
-  const mkTimer = makeTimer($('mkTimerFill'), () => mkEnd());
-
-  function mkOrderVoice() {
-    const parts = ['Con mua giúp mẹ'];
-    mk.order.forEach((o, i) => {
-      if (i > 0) parts.push('và');
-      parts.push(numWord(o.n), o.p.name);
-    });
-    parts.push('nhé!');
-    return parts;
-  }
-  function mkAnnounce() {
-    audio().speakSequence(mkOrderVoice(), { gap: 150, rate: 0.9 });
-  }
-
-  function mkNewOrder() {
-    mk.lock = false;
-    mk.basket = [];
-    const kinds = shuffle(MK_PRODUCTS);
-    // độ khó tăng dần: 1 loại 1–5 → 1 loại 3–8 → 2 loại 1–4
-    if (mk.score < 2) mk.order = [{ p: kinds[0], n: randInt(1, 5) }];
-    else if (mk.score < 5) mk.order = [{ p: kinds[0], n: randInt(3, 8) }];
-    else mk.order = [{ p: kinds[0], n: randInt(1, 4) }, { p: kinds[1], n: randInt(1, 4) }];
-
-    mkOrderEl.innerHTML = '';
-    mkOrderEl.appendChild(el('div', 'mk-order-title', '🧾 Mẹ nhờ mua'));
-    mk.order.forEach(o => {
-      const line = el('div', 'mk-order-line');
-      line.append(el('span', 'mk-order-num', String(o.n)), el('span', 'mk-order-emoji', o.p.emoji));
-      line.appendChild(el('span', 'mk-order-name', o.p.name));
-      mkOrderEl.appendChild(line);
-    });
-    bounce(mkOrderEl, 'anim-pop', 500);
-
-    // kệ hàng: các món cần mua + món khác cho đủ 4
-    const onShelf = shuffle([...mk.order.map(o => o.p), ...kinds.slice(mk.order.length, 4)]);
-    mkShelf.innerHTML = '';
-    onShelf.forEach(p => {
-      const b = el('button', 'mk-item');
-      b.append(el('span', 'mk-item-emoji', p.emoji), el('span', 'mk-item-name', p.name));
-      b.addEventListener('click', () => mkAdd(p, b));
-      mkShelf.appendChild(b);
-    });
-    mkRenderBasket();
-    mkAnnounce();
-  }
-
-  const mkCount = p => mk.basket.filter(x => x === p).length;
-
-  function mkRenderBasket() {
-    mkBasket.innerHTML = '';
-    mk.basket.forEach((p, i) => {
-      const it = el('button', 'mk-basket-item', p.emoji);
-      it.addEventListener('click', () => mkRemove(i));
-      mkBasket.appendChild(it);
-    });
-    if (!mk.basket.length) mkBasket.appendChild(el('div', 'mk-basket-empty', 'Giỏ đang trống'));
-  }
-
-  function mkAdd(p, node) {
-    if (!mkTimer.active() || mk.lock) return;
-    if (mk.basket.length >= MK_BASKET_MAX) {
-      audio().playBoing();
-      audio().speak('Giỏ đầy rồi con ơi!');
-      return;
+  // Một quầy hàng dùng cho cả chương toán và trò chơi tính giờ.
+  window.piMarket = function(host,level,turn,active,onWin,onWrong,arrange=shuffle) {
+    const kinds=arrange(MK_PRODUCTS);
+    const count=level<=2?1:level<=4?2:3;
+    // Chọn mặt hàng chính khác nhau cho từng bài của chương.
+    if(arrange!==shuffle){
+      const main=MK_PRODUCTS[(turn+(level-1)*3)%MK_PRODUCTS.length];
+      kinds.unshift(kinds.splice(kinds.indexOf(main),1)[0]);
     }
-    mk.basket.push(p);
-    audio().playPop();
-    bounce(node, 'anim-jump', 500);
-    mkRenderBasket();
-    audio().speakSequence([numWord(mkCount(p)), p.name], { gap: 120, rate: 0.9 });
-  }
-
-  function mkRemove(i) {
-    if (!mkTimer.active() || mk.lock) return;
-    const p = mk.basket[i];
-    mk.basket.splice(i, 1);
-    audio().playBoing();
-    mkRenderBasket();
-    audio().speakSequence(['Bỏ ra một', p.name, 'Còn', numWord(mkCount(p)), p.name], { gap: 140, rate: 0.9 });
-  }
-
-  function mkPay() {
-    if (!mkTimer.active() || mk.lock) return;
-    if (!mk.basket.length) {
-      audio().playBoing();
-      audio().speakSequence(['Giỏ còn trống! Con chạm vào hàng trên kệ để bỏ vào giỏ nhé!'], { rate: 0.9 });
-      return;
-    }
-    // tìm lỗi đầu tiên để nhắc bé
-    let hintParts = null;
-    for (const o of mk.order) {
-      const have = mkCount(o.p);
-      if (have < o.n) { hintParts = ['Con mới có', numWord(have), o.p.name, 'Mẹ cần', numWord(o.n), o.p.name, 'Con lấy thêm nhé!']; break; }
-      if (have > o.n) { hintParts = ['Con lấy', numWord(have), o.p.name, 'thừa rồi! Mẹ chỉ cần', numWord(o.n), 'thôi. Con chạm vào giỏ để bỏ bớt nhé!']; break; }
-    }
-    if (!hintParts) {
-      const extra = mk.basket.find(p => !mk.order.some(o => o.p === p));
-      if (extra) hintParts = ['Mẹ không mua', extra.name, 'Con chạm vào', extra.name, 'trong giỏ để bỏ ra nhé!'];
-    }
-    if (hintParts) {
-      audio().playBoing();
-      bounce(mkBasket, 'anim-shake', 500);
-      audio().speakSequence(hintParts, { gap: 140, rate: 0.9 });
-      return;
-    }
-    mk.lock = true;
-    mk.score++;
-    mkScore.textContent = mk.score;
-    celebrate();
-    const token = mk.token;
-    audio().speakSequence(['Đúng rồi! Cảm ơn con, con mua giỏi quá!'], { rate: 0.9 }).then(() => {
-      setTimeout(() => { if (token === mk.token && mkTimer.running) mkNewOrder(); }, 300);
+    const order=kinds.slice(0,count).map((p,i)=>({p,n:1+(turn+i)%(count===1?level+2:level%2?2:3)}));
+    const voice=['Con mua giúp mẹ'];
+    const note=el('section','shop-note');
+    note.append(el('strong','','📝 Mẹ nhờ mua'));
+    order.forEach(({p,n},i)=>{
+      if(i)voice.push('và');
+      voice.push(String(n),p.name);
+      note.append(el('div','',n+' × '+p.emoji));
     });
+    const shelves=el('div','shop-shelves'),cart=el('div','shop-cart');
+    const basket=el('div','shop-bin'),msg=el('strong','shop-msg','Kéo vào giỏ 🛒');
+    const pay=el('button','pi-btn primary','Thanh toán');
+    const goods=[];
+    let done=false;
+    const ready=()=>active()&&!done;
+    const reset=()=>{msg.textContent='Chạm món để trả lại';msg.classList.remove('oops')};
+    function add(p){
+      if(!ready())return;
+      if(goods.length>=12){msg.textContent='Thừa rồi';return}
+      reset();audio().playPop();
+      const item=el('button','shop-unit',p.emoji);
+      goods.push(p);
+      item.onclick=()=>{
+        if(!ready())return;
+        goods.splice([...basket.children].indexOf(item),1);
+        item.remove();reset();audio().playPop();
+      };
+      basket.append(item);
+    }
+    arrange(kinds.slice(0,level<3?6:8)).forEach(p=>{
+      const source=el('button','shop-product',p.emoji);
+      source.setAttribute('aria-label',p.name);
+      source.onclick=e=>{if(!e.detail)add(p)};
+      source.onpointerdown=e=>{
+        if(!ready()||!e.isPrimary)return;
+        source.setPointerCapture(e.pointerId);
+        const ghost=el('span','shop-ghost',p.emoji);
+        host.append(ghost);
+        function inside(ev){
+          const r=basket.getBoundingClientRect();
+          return ev.clientX>=r.left&&ev.clientX<=r.right&&ev.clientY>=r.top&&ev.clientY<=r.bottom;
+        }
+        function clear(){ghost.remove();basket.classList.remove('over')}
+        source.onpointermove=ev=>{
+          ghost.style.left=ev.clientX+'px';ghost.style.top=ev.clientY+'px';
+          basket.classList.toggle('over',inside(ev));
+        };
+        source.onpointermove(e);
+        source.onlostpointercapture=source.onpointercancel=clear;
+        source.onpointerup=ev=>{
+          clear();
+          if(inside(ev)||Math.hypot(ev.clientX-e.clientX,ev.clientY-e.clientY)<9)add(p);
+        };
+      };
+      shelves.append(source);
+    });
+    pay.onclick=()=>{
+      if(!ready())return;
+      const wrongItem=goods.some(p=>!order.some(o=>o.p===p));
+      const delta=order.map(o=>goods.filter(p=>p===o.p).length-o.n);
+      const error=wrongItem?'Sai món':delta.some(v=>v>0)?'Thừa rồi':delta.some(v=>v<0)?'Còn thiếu':'';
+      if(error){
+        msg.textContent=error;msg.classList.add('oops');
+        onWrong(basket,error==='Còn thiếu'?['Con lấy thêm nhé']:['Chưa đúng rồi, con thử lại nhé']);
+        return;
+      }
+      done=true;msg.textContent='Đúng và đủ rồi!';msg.classList.remove('oops');onWin(pay);
+    };
+    cart.append(msg,basket,pay);
+    host.replaceChildren(note,shelves,cart);
+    host.classList.add('pi-shop');
+    return voice;
+  };
+  const mk={score:0,token:0};
+  const mkTimer=makeTimer($('mkTimerFill'),mkEnd);
+  function mkAnnounce(){audio().speakSequence(mk.voice,{gap:90})}
+  function mkNewOrder(){
+    const token=mk.token;
+    mk.voice=window.piMarket($('mkField'),Math.min(6,1+Math.floor(mk.score/2)),mk.score,mkTimer.active,()=>{
+      $('mkScore').textContent=++mk.score;
+      celebrate();
+      audio().speakSequence(['Đúng rồi! Cảm ơn con, con mua giỏi quá!']).then(()=>{
+        if(token===mk.token&&mkTimer.running)mkNewOrder();
+      });
+    },(node,parts)=>{bounce(node,'anim-shake');audio().playBoing();audio().speakSequence(parts)});
+    if(mkTimer.active())mkAnnounce();
   }
 
   function mkStart() {
     mk.token++;
     mk.score = 0;
-    mkScore.textContent = '0';
+    $('mkScore').textContent = '0';
     MG.showView('market');
     mkTimer.start();
     mkNewOrder();
@@ -428,7 +402,7 @@
     MG.showResult({ score: mk.score, bestKey: 'beHocVui.marketBest.v1', icon: '🛒', unit: 'giỏ hàng', verb: 'Hết giờ rồi! Con đi chợ được' });
   }
 
-  $('mkPay').addEventListener('click', () => { audio().playPop(); mkPay(); });
+
   $('mkReplay').addEventListener('click', () => {
     audio().playPop();
     if (mkTimer.active()) mkAnnounce();
@@ -641,6 +615,114 @@
   }
 
   setupGame({ cardId: 'mgCardPaint', stopId: 'ptStop', timer: ptTimer, start: ptStart, end: ptEnd });
+
+  // Ba sân chơi dùng đồng hồ, ví và kỷ lục chung.
+  function adventure(id,title,icon,kind) {
+    const card=el('button','mg-card ready quest-'+kind);
+    const bestKey='beHocVui.'+id+'Best.v1';
+    card.dataset.bestKey=bestKey;
+    card.append(el('span','mg-card-icon',icon),el('span','mg-card-title',title),
+      el('span','mg-card-cost','🔑 x1 · ⏱️ 2 phút'),el('span','mg-card-best'));
+    $('mgLobby').querySelector('.mg-cards').append(card);
+    const scene=el('div','mg-play is-hidden');
+    scene.dataset.view=id;
+    const bar=el('div','mg-topbar'), stop=el('button','ls-home','🏠'), label=el('strong','quest-label',title);
+    const clock=el('div','mg-timer'),fill=el('div','mg-timer-fill'),scoreEl=el('div','mg-score');
+    clock.append(fill);bar.append(stop,label,clock,scoreEl);
+    const field=el('div','quest-field quest-'+kind);
+    scene.append(bar,field);$('mgLobby').parentElement.append(scene);
+    let score=0,token=0,locked=false;
+    const timer=makeTimer(fill,end);
+    function end(){
+      if(!timer.running)return;
+      timer.stop();token++;
+      MG.showResult({score,bestKey,icon,unit:'ngôi sao',verb:'Con được'});
+    }
+    function round(){
+      const turn=++token;
+      locked=false;
+      scoreEl.textContent='⭐ '+score;
+      const hero=el('div','quest-hero',icon);
+      const board=el('div','quest-board');
+      const hint=el('strong','quest-hint');
+      field.replaceChildren(hero,hint,board);
+      function later(fn,ms){
+        setTimeout(()=>{if(turn===token&&timer.active())fn()},ms);
+      }
+      function success(){
+        locked=true;score++;scoreEl.textContent='⭐ '+score;
+        hint.textContent='✨ Giỏi quá!';
+        hero.classList.add('jump');
+        celebrate();later(round,1050);
+      }
+      function tile(v,fn){
+        const b=el('button','pi-btn quest-tile',v);
+        b.onclick=()=>{if(timer.active()&&!locked&&turn===token)fn(b)};
+        board.append(b);return b;
+      }
+      function miss(b){bounce(b,'anim-shake');audio().playBoing()}
+      if(kind==='web'){
+        const length=Math.min(8,4+Math.floor(score/2));
+        const start=randInt(1,Math.min(90,1+score*3));
+        let next=start,prev;
+        hint.textContent='Nối tơ từ '+start+' đến '+(start+length-1)+' để cứu 🐥';
+        audio().speakSequence(['Con chọn các số từ bé đến lớn nhé']);
+        const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+        svg.setAttribute('viewBox','0 0 100 100');svg.setAttribute('preserveAspectRatio','none');
+        board.append(svg);
+        shuffle(Array.from({length},(_,i)=>start+i)).forEach(v=>tile(v,b=>{
+          if(v!==next)return miss(b);
+          const pos=[(b.offsetLeft+b.offsetWidth/2)*100/board.clientWidth,(b.offsetTop+b.offsetHeight/2)*100/board.clientHeight];
+          if(prev){
+            const line=document.createElementNS(svg.namespaceURI,'line');
+            ['x1','y1','x2','y2'].forEach((k,i)=>line.setAttribute(k,[...prev,...pos][i]));
+            svg.append(line);
+          }
+          prev=pos;next++;b.disabled=true;b.classList.add('lit');audio().playPop();
+          if(next===start+length)success();
+        }));
+      }else if(kind==='spark'){
+        const x=randInt(1,Math.min(10,3+score)),y=randInt(1,5);
+        const minus=score>=2&&Math.random()<.5;
+        const target=minus?x:x+y;
+        hint.textContent='Nạp điện ⚡ '+(minus?(x+y)+' − '+y:x+' + '+y)+' = ?';
+        audio().speakSequence([String(minus?x+y:x),minus?'trừ':'cộng',String(y),'bằng mấy'],{gap:65});
+        const pool=Array.from({length:7},(_,i)=>target+i-3).filter(v=>v>=0&&v!==target);
+        shuffle([target,...shuffle(pool).slice(0,3)]).forEach(v=>{
+          const b=tile(v,node=>{
+            if(v!==target)return miss(node);
+            node.classList.add('lit');field.classList.add('charged');later(()=>field.classList.remove('charged'),850);success();
+          });
+          b.style.animationDelay=(-Math.random()*3)+'s';
+        });
+        field.classList.remove('charged');
+      }else{
+        const icons=shuffle(['🌙','🪐','🚀','🌟','☀️','🌎']);
+        const route=shuffle(icons).slice(0,Math.min(5,2+Math.floor(score/2)));
+        let index=0;
+        const show=()=>{
+          locked=true;hint.textContent='Ghi nhớ đường bay   '+route.join(' → ');
+          later(()=>{locked=false;hint.textContent='Chạm theo đường bay vừa thấy'},2300+route.length*450);
+        };
+        icons.forEach(v=>tile(v,b=>{
+          if(v!==route[index]){
+            miss(b);index=0;
+            board.querySelectorAll('button').forEach(x=>{x.disabled=false;x.classList.remove('lit')});
+            show();return;
+          }
+          b.disabled=true;b.classList.add('lit');audio().playPop();
+          if(++index===route.length)success();
+        }));
+        show();
+      }
+    }
+    stop.onclick=end;
+    MG.register({card,start(){score=0;MG.showView(id);timer.start();round()},
+      pause(){timer.pause()},resume(){timer.resume();round()},isRunning:()=>timer.running,stop:end});
+  }
+  adventure('silk','Nhện Tím Nối Tơ','🕷️','web');
+  adventure('charge','Sóc Sấm Nạp Điện','🐿️','spark');
+  adventure('orbit','Mèo Máy Du Hành','🐱','orbit');
 
   window.minigameMore = { rs, mk, pt, rsTimer, mkTimer, ptTimer, PT_PICTURES, helpers: { makeTimer, setupGame, GAME_SECONDS } };
 })();

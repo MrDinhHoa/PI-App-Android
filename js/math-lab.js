@@ -94,7 +94,7 @@
     if (st.mistakes === 0) {
       progress[st.mode] = (progress[st.mode] || 0) + 1;
       saveProgress();
-      if (window.addStar) window.addStar(1);
+      if (st.mode !== 'practice' && window.addStar) window.addStar(1);
       renderModes();
     }
     const praise = pick(L.praises);

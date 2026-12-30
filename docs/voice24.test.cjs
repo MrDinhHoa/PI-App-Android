@@ -42,6 +42,9 @@ for(let level=1;level<=6;level++){
  const name=items()[j].firstChild.textContent;
  topics.add(name);
  mathLab.progress['level:'+name]=level;
+ const book=mathLab.progress['book:'+name] ||= {};
+ for(let step=0;step<5;step++){
+ book[level]={seed:10963,round:0,step};
  seq=null;
  items()[j].click();
  const title=area.querySelector('.pi-task')?.textContent;
@@ -52,6 +55,7 @@ for(let level=1;level<=6;level++){
 
  count++;
  area.querySelector('button').click();
+ }
  }
  }
 }
@@ -73,6 +77,6 @@ console.log('decode',decoded);
 const played=await p.evaluate(async()=>kidsAudio.playUrl(kidsAudio.resolveClipUrl('Con tô theo nét mẫu nhé')));
 console.log('play',played);
 
-if(!played||decoded[1].length||result.missing.length||result.errors.length||result.count!==240)process.exitCode=1;
+if(!played||decoded[1].length||result.missing.length||result.errors.length||result.count!==1230)process.exitCode=1;
 }finally{web.close();await browser.close()}
 })();

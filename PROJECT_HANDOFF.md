@@ -106,3 +106,6 @@ Trong Làm toán, chọn Viết & khám phá. Có 40 dạng bài theo 6 nhóm, c
 
 ## Giọng cô giáo · v24
 40 dạng Viết & khám phá dùng giọng Aoede như các bài cũ. Thêm 119 MP3 gồm số 41–100 và 59 cụm lời, dùng lại 63 bản có sẵn. SW tải trước 182 tệp theo đợt. Đã kiểm tra Chrome ngoại tuyến 240 lượt bài, nghe lại, giải mã 182 tệp và phát hướng dẫn tập tô. Nghe mẫu một số câu ghép, chưa thử trên tablet. Ước tính thêm 1.505 đồng theo cách tính cũ, tổng dự phòng 17.796/20.000 đồng, chưa đối soát hóa đơn.
+
+## v25 · Chương toán, siêu thị, ba trò chơi
+Viết & khám phá có 41 dạng gồm mua hàng và tính tiền thừa tách riêng. Chạm nút Chương để chọn một trong sáu chương. Mỗi chương 5 bài, nhận 3 sao khi xong và 1 chìa nếu cài đặt phụ huynh cho phép. Giỏ hàng dùng chung ở hai khu, kéo hoặc chạm để mua, chạm để trả, không đọc số đang có. Nhện Tím, Sóc Sấm, Mèo Máy ở sảnh Trò chơi. Chrome ngoại tuyến đã mở và nghe lại 1.230 lượt, thử hoàn thành một chương, kéo hàng và thắng vòng đầu ba trò. Chưa thử tablet thật.

@@ -194,3 +194,6 @@ Load js/pi-ink.js and js/pi-practice.js before js/math-lab.js. piInk compares no
 
 ## Practice voice · behocvui-v24
 teacher() in js/pi-practice.js maps displayed numbers and operators to recorded Aoede clips. Keep sw.js shared phrases and audio/voice/index.json in sync. Run node docs/voice24.test.cjs with Playwright and Chrome from the project root to check offline playback and replay coverage. Generation ledger outside repo in ../Pi-voice24/usage.json supplements ../Pi-dong-bo/usage.json.
+
+## v25
+js/pi-practice.js stores book:<topic> by chapter (step, round, seed, gotKey) in existing profile storage. The chapter replaces per-question stars in practice only. js/minigame-more.js exports piMarket for practice and timed market, registers three adventures. Run node docs/voice24.test.cjs and node docs/chapter25.test.cjs with Chrome and Playwright. v25 shared voice list in sw.js.
