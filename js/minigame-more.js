@@ -582,7 +582,8 @@
     labels.forEach(t => svg.appendChild(t)); // số luôn nằm trên cùng
     ptCanvas.appendChild(svg);
     pt.left = pt.regions.length;
-    ptHint.textContent = `Tô màu ${pic.name}: chọn bút màu rồi chạm vào ô cùng số nhé! 🖍️`;
+    const sample={'ngôi nhà':'🏠','chú cá':'🐟','bông hoa':'🌸','chiếc ô tô':'🚗','cây táo':'🌳🍎'};
+    ptHint.textContent = `${sample[pic.name]} Tô màu ${pic.name}: chọn bút màu rồi chạm vào ô cùng số nhé! 🖍️`;
     audio().speakSequence(['Mình cùng tô màu', pic.name, 'nhé! Con chọn bút màu, rồi tô vào ô có cùng số.'], { gap: 140, rate: 0.9 });
   }
 

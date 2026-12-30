@@ -2870,3 +2870,17 @@ body {
 .quest-orbit .quest-hero::before {content:'';position:absolute;inset:26% -12%;border-radius:14px;background:linear-gradient(#e9fcff,#39adc5);z-index:0}
 .quest-spark .quest-hero {background:radial-gradient(#fff9af,#ffa000);box-shadow:0 0 24px #f8d477}
 @media(max-height:690px){.quest-hero{font-size:46px}.quest-board{gap:14px}.quest-hint{font-size:24px}}
+
+/* Minh họa chung. Nhãn gốc giữ chỗ trong khi ảnh đang tải. */
+.pi-legacy-art {position:relative;display:inline-block;vertical-align:middle;width:1.06em;height:1.06em;line-height:1;flex:none;pointer-events:none;user-select:none}
+.pi-legacy-art img {position:absolute;inset:-6%;width:112%;height:112%;object-fit:contain;opacity:0}
+.pi-legacy-art.ready img {opacity:1}
+.pi-legacy-art.ready span {opacity:0}
+:is(.ls-pic,.ls-hero-pic,.abc-pic,.rs-pet-emoji,.tr-engine,.mm-pic,.mg-card-icon,.fs-fish-body) .pi-legacy-art img {filter:drop-shadow(0 4px 3px #38214726)}
+.mg-balloon-body {box-shadow:inset 6px 5px 12px #ffffff70,inset -10px -15px 22px #38043542,0 9px 14px #39144324}
+.pt-region {filter:drop-shadow(0 1px 1px #4732171c)}
+#mgLobby .mg-card.quest-web {background:linear-gradient(145deg,#8159ae,#48316e);border-color:#b38ae5}
+#mgLobby .mg-card.quest-spark {background:linear-gradient(145deg,#146783,#0a6661);border-color:#30bdaa}
+#mgLobby .mg-card.quest-orbit {background:linear-gradient(145deg,#314582,#634096);border-color:#829cf8}
+.pt-palette {padding-right:14px;box-sizing:border-box}
+.pt-crayon {box-shadow:inset 0 7px 8px #ffffff40,inset 0 -9px 10px #41200522,0 5px 8px #5533121a}

@@ -112,3 +112,6 @@ Viết & khám phá có 41 dạng gồm mua hàng và tính tiền thừa tách 
 
 ## v26 · Âm thanh và hình ba trò mới cùng siêu thị
 Thêm 28 MP3 Aoede, gồm lời cô hướng dẫn, gợi ý và phản hồi. Siêu thị chỉ đọc yêu cầu và phản hồi, không đếm giỏ. Ba trò có nút nghe lại. Chrome ngoại tuyến chạy thử trò chơi, kiểm tra 59 clip và 24 PNG. Nghe bộ MP3 mới. Tổng dự toán cộng dồn theo công thức cũ 18.210 đồng, chưa đối soát hóa đơn. Ảnh 3D Microsoft Fluent Emoji, MIT, https://github.com/microsoft/fluentui-emoji. Giữ icons/pi26/LICENSE.txt khi phân phối.
+
+## v27 · Hình 3D cho bài học và trò chơi cũ
+Thêm 185 ảnh Microsoft Fluent Emoji 3D (MIT), nâng bộ ảnh lên 209 PNG, khoảng 7,1 MB. Giữ nhãn gốc khi chưa tải được ảnh. Giữ nguyên hình học, chữ số, vùng tô tương tác và nét viết. Chrome 1180 × 760 ngoại tuyến mở đầu 21 bài học, các tab, sáu trò cũ và kiểm tra 209 PNG cùng các thử nghiệm v25. Chưa thử trên tablet thật.

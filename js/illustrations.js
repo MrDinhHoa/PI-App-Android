@@ -1,0 +1,257 @@
+// Microsoft Fluent Emoji (MIT), icons/pi26/LICENSE.txt
+(()=>{
+  const names={
+  "☀": "sun",
+  "☁": "cloud",
+  "☂": "umbrella",
+  "☔": "umbrella-with-rain-drops",
+  "⚖": "balance-scale",
+  "⚙": "gear",
+  "⚡": "high-voltage",
+  "⚽": "soccer-ball",
+  "✂": "scissors",
+  "✈": "airplane",
+  "✉": "envelope",
+  "✋": "raised-hand",
+  "✍": "writing-hand",
+  "✏": "pencil",
+  "✨": "sparkles",
+  "❄": "snowflake",
+  "🃏": "joker",
+  "🌅": "sunrise",
+  "🌈": "rainbow",
+  "🌊": "water-wave",
+  "🌙": "crescent-moon",
+  "🌟": "glowing-star",
+  "🌧": "cloud-with-rain",
+  "🌱": "seedling",
+  "🌳": "deciduous-tree",
+  "🌴": "palm-tree",
+  "🌷": "tulip",
+  "🌸": "cherry-blossom",
+  "🌻": "sunflower",
+  "🌽": "ear-of-corn",
+  "🌾": "sheaf-of-rice",
+  "🌿": "herb",
+  "🍃": "leaf-fluttering-in-wind",
+  "🍄": "mushroom",
+  "🍆": "eggplant",
+  "🍇": "grapes",
+  "🍉": "watermelon",
+  "🍊": "tangerine",
+  "🍋": "lemon",
+  "🍌": "banana",
+  "🍎": "red-apple",
+  "🍐": "pear",
+  "🍒": "cherries",
+  "🍓": "strawberry",
+  "🍖": "meat-on-bone",
+  "🍚": "cooked-rice",
+  "🍜": "steaming-bowl",
+  "🍞": "bread",
+  "🍦": "soft-ice-cream",
+  "🍧": "shaved-ice",
+  "🍬": "candy",
+  "🍭": "lollipop",
+  "🍰": "shortcake",
+  "🍵": "teacup-without-handle",
+  "🍼": "baby-bottle",
+  "🎀": "ribbon",
+  "🎁": "wrapped-gift",
+  "🎂": "birthday-cake",
+  "🎈": "balloon",
+  "🎉": "party-popper",
+  "🎋": "tanabata-tree",
+  "🎣": "fishing-pole",
+  "🎨": "artist-palette",
+  "🎫": "ticket",
+  "🎮": "video-game",
+  "🎯": "bullseye",
+  "🎲": "game-die",
+  "🎵": "musical-note",
+  "🎶": "musical-notes",
+  "🎸": "guitar",
+  "🎺": "trumpet",
+  "🏅": "sports-medal",
+  "🏆": "trophy",
+  "🏕": "camping",
+  "🏖": "beach-with-umbrella",
+  "🏞": "national-park",
+  "🏠": "house",
+  "🏫": "school",
+  "🐃": "water-buffalo",
+  "🐄": "cow",
+  "🐊": "crocodile",
+  "🐐": "goat",
+  "🐒": "monkey",
+  "🐓": "rooster",
+  "🐔": "chicken",
+  "🐘": "elephant",
+  "🐙": "octopus",
+  "🐚": "spiral-shell",
+  "🐝": "honeybee",
+  "🐞": "lady-beetle",
+  "🐟": "fish",
+  "🐠": "tropical-fish",
+  "🐡": "blowfish",
+  "🐢": "turtle",
+  "🐥": "front-facing-baby-chick",
+  "🐦": "bird",
+  "🐬": "dolphin",
+  "🐭": "mouse-face",
+  "🐯": "tiger-face",
+  "🐰": "rabbit-face",
+  "🐱": "cat-face",
+  "🐳": "spouting-whale",
+  "🐴": "horse-face",
+  "🐵": "monkey-face",
+  "🐶": "dog-face",
+  "🐷": "pig-face",
+  "🐸": "frog",
+  "🐻": "bear",
+  "🐼": "panda",
+  "🐾": "paw-prints",
+  "🐿": "chipmunk",
+  "👀": "eyes",
+  "👂": "ear",
+  "👑": "crown",
+  "👕": "t-shirt",
+  "👟": "running-shoe",
+  "👦": "boy",
+  "👧": "girl",
+  "👨": "man",
+  "👩": "woman",
+  "👴": "old-man",
+  "👵": "old-woman",
+  "👶": "baby",
+  "💡": "light-bulb",
+  "💧": "droplet",
+  "📋": "clipboard",
+  "📏": "straight-ruler",
+  "📒": "ledger",
+  "📖": "open-book",
+  "📚": "books",
+  "📝": "memo",
+  "📦": "package",
+  "📰": "newspaper",
+  "🔋": "battery",
+  "🔍": "magnifying-glass-tilted-left",
+  "🔑": "key",
+  "🔒": "locked",
+  "🔥": "fire",
+  "🕐": "one-oclock",
+  "🕯": "candle",
+  "🕷": "spider",
+  "🕸": "spider-web",
+  "🖍": "crayon",
+  "🖼": "framed-picture",
+  "🗣": "speaking-head",
+  "🗺": "world-map",
+  "😊": "smiling-face-with-smiling-eyes",
+  "😴": "sleeping-face",
+  "🚀": "rocket",
+  "🚁": "helicopter",
+  "🚂": "locomotive",
+  "🚌": "bus",
+  "🚑": "ambulance",
+  "🚒": "fire-engine",
+  "🚓": "police-car",
+  "🚗": "automobile",
+  "🚙": "sport-utility-vehicle",
+  "🚜": "tractor",
+  "🚩": "triangular-flag",
+  "🚲": "bicycle",
+  "🛍": "shopping-bags",
+  "🛏": "bed",
+  "🛒": "shopping-cart",
+  "🛵": "motor-scooter",
+  "🤔": "thinking-face",
+  "🤖": "robot",
+  "🤲": "palms-up-together",
+  "🥁": "drum",
+  "🥋": "martial-arts-uniform",
+  "🥑": "avocado",
+  "🥕": "carrot",
+  "🥚": "egg",
+  "🥛": "glass-of-milk",
+  "🥝": "kiwi-fruit",
+  "🥣": "bowl-with-spoon",
+  "🥬": "leafy-green",
+  "🥭": "mango",
+  "🦀": "crab",
+  "🦁": "lion",
+  "🦄": "unicorn",
+  "🦆": "duck",
+  "🦈": "shark",
+  "🦉": "owl",
+  "🦊": "fox",
+  "🦋": "butterfly",
+  "🦐": "shrimp",
+  "🦑": "squid",
+  "🦒": "giraffe",
+  "🦗": "cricket",
+  "🧁": "cupcake",
+  "🧒": "child",
+  "🧢": "billed-cap",
+  "🧣": "scarf",
+  "🧩": "puzzle-piece",
+  "🧭": "compass",
+  "🧮": "abacus",
+  "🧱": "brick",
+  "🧸": "teddy-bear",
+  "🧺": "basket",
+  "🧼": "soap",
+  "🧽": "sponge",
+  "🪐": "ringed-planet",
+  "🪑": "chair",
+  "🪣": "bucket",
+  "🪨": "rock",
+  "🪵": "wood",
+  "🪷": "lotus",
+  "🫖": "teapot"
+};
+  // Giữ textContent để so khớp đáp án, không thay đổi vùng chạm.
+  const marks=new RegExp('['+Object.keys(names).join('')+']\\uFE0F?','gu');
+  function decorate(text){
+    const value=text.data;
+    if(!value || !/[\u2600-\u27ff\u{1f000}-\u{1faff}]/u.test(value) || !text.parentElement || !text.parentElement.closest('main,.sb-overlay') ||
+       text.parentElement.closest('.pi-legacy-art,.pi-art,svg,canvas,script,style,textarea,option,[contenteditable]'))return;
+    let offset=0;
+    const fragment=document.createDocumentFragment();
+    for(const match of value.matchAll(marks)){
+      const mark=match[0];
+      if(match.index>offset)fragment.append(value.slice(offset,match.index));
+      const frame=document.createElement('span');
+      frame.className='pi-legacy-art';
+      const fallback=document.createElement('span');
+      fallback.textContent=mark;
+      const img=new Image();
+      img.alt='';img.draggable=false;
+      img.onload=()=>frame.classList.add('ready');
+      img.src='icons/pi26/'+names[String.fromCodePoint(mark.codePointAt(0))]+'.png';
+      frame.append(fallback,img);
+      fragment.append(frame);
+      offset=match.index+mark.length;
+    }
+    if(!offset)return;
+    if(offset<value.length)fragment.append(value.slice(offset));
+    text.replaceWith(fragment);
+  }
+  function scan(node){
+    if(!node.isConnected)return;
+    if(node.nodeType===3)return decorate(node);
+    if(node.nodeType!==1||node.closest('.pi-legacy-art,.pi-art,svg,script,style'))return;
+    const walker=document.createTreeWalker(node,NodeFilter.SHOW_TEXT);
+    const texts=[];
+    while(walker.nextNode())texts.push(walker.currentNode);
+    for(const t of texts)if(!t.parentElement.closest('.pi-legacy-art'))decorate(t);
+  }
+  scan(document.body);
+  const observer=new MutationObserver(records=>{
+    for(const r of records){
+      if(r.type==='characterData')scan(r.target);
+      else r.addedNodes.forEach(scan);
+    }
+  });
+  observer.observe(document.body,{childList:true,subtree:true,characterData:true});
+})();

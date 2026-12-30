@@ -200,3 +200,6 @@ js/pi-practice.js stores book:<topic> by chapter (step, round, seed, gotKey) in 
 
 ## v26
 Use node docs/chapter25.test.cjs with Playwright and Chrome for offline image and voice checks. New pi26_ files are precached with sw.js, including all 24 local PNGs from Microsoft Fluent Emoji (MIT, icons/pi26/LICENSE.txt). Local voice ledger ../Pi-voice26/usage.json. The orbit replay button repeats the same route.
+
+## v27
+js/illustrations.js enhances pictographs inside main and sticker views, preserving textContent, controls and existing pi-art. Source https://github.com/microsoft/fluentui-emoji (MIT, icons/pi26/LICENSE.txt). Keep sw.js precache in sync. Run node docs/legacy27.test.cjs and node docs/chapter25.test.cjs with Chrome and Playwright.

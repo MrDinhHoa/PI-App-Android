@@ -90,13 +90,13 @@ const audit=await p.evaluate(async()=>{
  for(const url of urls){
    try{await ac.decodeAudioData(await (await fetch(url)).arrayBuffer())}catch{bad.push(url)}
  }
- const images=(await (await caches.open('behocvui-v26')).keys()).filter(req=>req.url.includes('/icons/pi26/'));
+ const images=(await (await caches.open('behocvui-v27')).keys()).filter(req=>req.url.includes('/icons/pi26/'));
  for(const req of images){
    const img=new Image();img.src=req.url;
    try{await img.decode()}catch{bad.push(req.url)}
  }
  return {bad,images:images.length,clips:urls.size,played:await kidsAudio.playUrl(kidsAudio.resolveClipUrl('Mèo Máy du hành'))};
 });
-console.log(audit);assert.equal(audit.images,24);assert.ok(audit.played);assert.deepEqual(audit.bad,[]);
+console.log(audit);assert.equal(audit.images,209);assert.ok(audit.played);assert.deepEqual(audit.bad,[]);
 }finally{web.close();await browser.close()}
 })();
