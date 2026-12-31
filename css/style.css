@@ -2958,49 +2958,60 @@ body {
 #mtArea:not(.mode-practice)>* {flex-shrink:0}
 #mtArea .pi-group .pi-btn:only-child {grid-column:1/-1;max-width:420px;width:100%;justify-self:center}
 
-/* Đường đi qua sáu chương */
+/* Bản đồ sáu đảo */
 #mtArea:has(.lesson-chapters){overflow-y:auto;justify-content:safe center}
 .pi-group.lesson-chapters{
-  flex:none;width:96%;max-width:1120px;box-sizing:border-box;
-  grid-template-columns:repeat(6,minmax(0,1fr));gap:0;
-  padding:clamp(22px,5vh,46px) 1%;background:#ffffffd9;
-  border-radius:36px;box-shadow:0 8px 0 #754ca810,0 15px 42px #572d8410;
-  --disc:clamp(58px,7.4vw,86px)
+ position:relative;flex:1 0 300px;min-height:300px;width:98%;max-width:1400px;max-height:690px;
+ display:block;padding:0;container-type:size;overflow:hidden;border-radius:32px;
+ background:
+ url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 500' preserveAspectRatio='none'%3E%3Cpath id='r' d='M110 360 C210 360 166 130 266 130 S322 360 422 360 S478 130 578 130 S634 360 734 360 S790 130 890 130' fill='none' stroke='%230497bd' stroke-width='18' stroke-linecap='round' opacity='.45'/%3E%3Cpath d='M110 360 C210 360 166 130 266 130 S322 360 422 360 S478 130 578 130 S634 360 734 360 S790 130 890 130' fill='none' stroke='white' stroke-width='7' stroke-dasharray='8 15' stroke-linecap='round'/%3E%3C/svg%3E") center/100% 100%,
+ url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='106'%3E%3Cpath d='M20 23q7 6 14 0q7 6 14 0M124 81q6 5 12 0q6 5 12 0' fill='none' stroke='white' opacity='.38' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='91' cy='46' r='3' fill='white' opacity='.5'/%3E%3C/svg%3E"),
+ radial-gradient(ellipse at 25% 10%,#b2fbef,transparent 52%),linear-gradient(155deg,#54dbeb,#54c4f7 60%,#69ede3);
+ box-shadow:inset 0 0 0 5px #ffffffa8,inset 0 0 40px #038bad40,0 5px 10px #16539418
 }
 .pi-group.lesson-chapters button.pi-btn{
-  display:flex;flex-direction:column;align-items:center;position:relative;
-  padding:0 3px;min-width:0;border:none;background:none;box-shadow:none;
-  font:800 clamp(14px,1.65vw,21px)/1.15 var(--font-family);
-  --ink:#6938bb;--top:#b489ff;--base:#7942df;--rim:#5729ae;
-  color:var(--ink);opacity:1
+ --d:min(18cqw,35cqh);--accent:#6643c4;--x:11%;--y:71%;
+ position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);
+ width:19%;height:var(--d);min-height:64px;min-width:0;
+ color:#174069;opacity:1;cursor:pointer;padding:0;border:none;box-shadow:none;background:none;
+ font:800 clamp(12px,1.53cqw,21px)/1.16 var(--font-family)
 }
-.pi-group.lesson-chapters button.completed{--ink:#097866;--top:#50dec1;--base:#0cae93;--rim:#078774}
-.pi-group.lesson-chapters button.locked{
-  --ink:#63718a;--top:#e8eef9;--base:#cad7eb;--rim:#a4b6d2;cursor:default;transform:none
+.pi-group.lesson-chapters button:nth-child(even){--y:25%}
+.pi-group.lesson-chapters button:nth-child(2){--x:26.6%;--sprite:50% 0}
+.pi-group.lesson-chapters button:nth-child(3){--x:42.2%;--sprite:100% 0}
+.pi-group.lesson-chapters button:nth-child(4){--x:57.8%;--sprite:0 100%}
+.pi-group.lesson-chapters button:nth-child(5){--x:73.4%;--sprite:50% 100%}
+.pi-group.lesson-chapters button:nth-child(6){--x:89%;--sprite:100% 100%}
+.pi-group.lesson-chapters button.locked{--accent:#416087;cursor:default}
+.pi-group.lesson-chapters button.completed{--accent:#008677}
+.lesson-chapters button::before{
+ content:"";position:absolute;inset:0;margin:auto;width:var(--d);height:var(--d);
+ background:url(../icons/islands.png) var(--sprite,0 0)/300% 200% no-repeat;
+ filter:drop-shadow(0 6px 3px #0071a450);transition:transform .2s
 }
-.lesson-chapters button:not(:last-child)::before{
-  content:"";position:absolute;left:50%;top:calc(var(--disc)/2);width:100%;height:8px;background:#dbe4f3
+.lesson-chapters button:enabled:hover::before{transform:translateY(-5px)}
+.lesson-chapters .current::before{filter:drop-shadow(0 0 5px white) drop-shadow(0 0 10px #ffeb52)}
+.lesson-chapters .milestone{
+ position:absolute;top:1%;left:calc(50% - var(--d)*.49);display:flex;align-items:center;gap:.14em;
+ color:white;background:var(--accent);border:3px solid white;border-radius:50px;padding:.14em .36em;
+ font-size:1.28em;box-shadow:0 3px 4px #16579450
 }
-.lesson-chapters button.completed::before{background:#55d7b8}
-.milestone{
-  position:relative;display:grid;place-items:center;width:var(--disc);height:var(--disc);
-  border-radius:50%;color:white;font-size:calc(var(--disc)*.52);
-  background:linear-gradient(155deg,var(--top),var(--base));
-  box-shadow:inset 0 3px 2px #ffffff60,0 5px var(--rim),0 9px 12px #28386620
-}
-.locked .milestone{color:#526888}
-.current .milestone{outline:4px solid #ffbf40;outline-offset:6px}
-.milestone::after{
-  position:absolute;right:-3px;bottom:-5px;background:white;border-radius:50%;
-  box-shadow:0 2px 5px #35387933;font-size:calc(var(--disc)*.24);width:1.6em;line-height:1.6
-}
+.milestone::after{font-size:.72em}
 .locked .milestone::after{content:"🔒"}
-.completed .milestone::after{content:"✓";color:#008367}
-.current .milestone::after{content:"▶";color:#673aba}
-.stage-name{margin-top:22px;min-height:2.35em;display:grid;place-items:center}
-.lesson-chapters button small{font:700 clamp(12px,1.25vw,16px)/1.25 var(--font-family);margin-top:5px}
-.current small{background:#f1e9ff;border-radius:18px;padding:3px 6px}
-@media(max-width:680px){
- .pi-group.lesson-chapters{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:26px}
- .lesson-chapters button:nth-child(3)::before{display:none}
+.completed .milestone::after{content:"✓"}
+.current .milestone::after{content:"▶";color:#ffe45f}
+.lesson-chapters .stage-name,.lesson-chapters button small{
+ position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;border-radius:30px;
+ padding:.25em .58em;box-shadow:0 3px 4px #16579435
+}
+.lesson-chapters .stage-name{top:81%;background:white}
+.lesson-chapters .current .stage-name{background:#ffea73}
+.lesson-chapters button small{top:calc(81% + 1.99em);font:700 .8em/1.2 var(--font-family);color:white;background:var(--accent)}
+@container (max-height:390px){
+ .pi-group.lesson-chapters button.pi-btn{--d:min(17cqw,32cqh);--y:68%;font-size:clamp(12px,1.4cqw,16px)}
+ .pi-group.lesson-chapters button:nth-child(even){--y:21%}
+}
+@container (max-width:580px){
+ .lesson-chapters .stage-name{white-space:normal;width:130%;padding:3px}
+ .lesson-chapters button small{top:calc(81% + 3.6em);font-size:10px}
 }

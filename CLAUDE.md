@@ -210,3 +210,6 @@ lessons.js owns chapterSet and the block lesson. Chapters store stars arrays, re
 
 ## v30 — Lộ trình và giọng đọc
 Bài học và Làm toán hiện đủ 6 mốc nối nhau, giữ tiến độ và khóa chương sau. Audio ưu tiên một giọng vi-VN cố định đọc nguyên câu, giữ âm mẫu đánh vần và dự phòng MP3 đã cân âm khi thiếu giọng. Cần nghe thử trên Android thực tế. Kiểm tra bằng docs/audio30.test.cjs và docs/chapters29.test.cjs.
+
+## v31 — Bản đồ hành trình
+Sáu đảo trên biển cho Bài học và Làm toán. Ảnh icons/islands.png gồm 3 cột × 2 hàng, lưu ngoại tuyến. Đã chạy chapters29 và chapter25.
