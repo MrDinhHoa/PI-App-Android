@@ -344,6 +344,9 @@
       icon: '🕐', label: 'Đồng hồ',
       render(area) {
         const {h,options:opts}=clockQuestion(st.chapter,st.clockStep,randInt(1,12));
+        if(st.clockStep===1||st.clockStep===3){
+          return window.clockGame(area,h,st.chapter,{setPrompt,correct,wrong});
+        }
         const hint=['Con xem kim ngắn chỉ giờ và kim dài chỉ phút nhé!'];
         if (Math.random() < (6-st.chapter)/5) {
           // Nhìn 1 đồng hồ -> chọn giờ
@@ -409,16 +412,19 @@
   };
 
   // Đồng hồ SVG: kim ngắn chỉ giờ h, kim dài chỉ số 12
-  function clockQuestion(level,step,hour){
+  function clockTarget(level,step,hour){
     const minutes=[[30,0,30,0,30],[45,15,30,45,15],[20,10,40,50,30],
       [5,25,35,55,15],[55,5,45,25,40],[35,50,10,55,20]];
     const m=minutes[level-1][step];
     const h=step===0&&level<=3?[8,7,5][level-1]:hour;
-    const format=(hour,min)=>hour+':'+String(min).padStart(2,'0');
-    const answer=format(h,m);
+    return {hour:h,minute:m,time:formatTime(h,m)};
+  }
+  function formatTime(hour,min){return hour+':'+String(min).padStart(2,'0')}
+  function clockQuestion(level,step,hour){
+    const {hour:h,minute:m,time:answer}=clockTarget(level,step,hour);
     const delta=[30,15,10,5,5,5][level-1];
-    const other=format(h,(m+delta)%60);
-    const third=level===6?format(h,(m+55)%60):format(h%12+1,m);
+    const other=formatTime(h,(m+delta)%60);
+    const third=level===6?formatTime(h,(m+55)%60):formatTime(h%12+1,m);
     return {h:answer,options:shuffle([answer,other,third])};
   }
   function clockWords(time){
@@ -506,5 +512,5 @@
     playPrompt();
   }
 
-  window.mathLab = { enter, selectMode, st, MODES, vnNum, progress, clockSvg, clockWords, clockQuestion };
+  window.mathLab = { enter, selectMode, st, MODES, vnNum, progress, clockSvg, clockWords, clockQuestion, clockTarget };
 })();

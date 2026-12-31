@@ -1,10 +1,12 @@
-const CACHE_NAME = 'behocvui-v33';
+const CACHE_NAME = 'behocvui-v34';
 
 const CORE_ASSETS = [
   './icons/islands.png',
   './icons/boat.png',
   './icons/worlds.png',
   './js/voyage.js',
+  './js/lesson-art.js',
+  './js/clock-game.js',
   './',
   './index.html',
   './icons/silk-guide.png',
@@ -309,7 +311,7 @@ self.addEventListener('install', (event) => {
       "tuyệt vời lắm con ơi",
       "và",
       "đồ chơi",
-      "đồng hồ chỉ mấy giờ"
+      "giờ", "đồng hồ chỉ mấy giờ"
     ]);
     const voiceIndex = await cache.match('./audio/voice/index.json');
     const voices = Object.entries(await voiceIndex.json())

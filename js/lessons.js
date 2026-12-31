@@ -175,7 +175,8 @@
     titleEl.textContent=lesson.title;
     const grid=el('div','pi-group lesson-chapters');
     const scores=marks(lesson.id);
-    const names=lesson.id==='blocks'?blockNames:chapters;
+    const names=lesson.id==='blocks'?blockNames:lesson.id==='clockSet'?
+      ['Giờ tròn và rưỡi','15 và 45 phút','Mỗi 10 phút','Mỗi 5 phút','Gần sang giờ','Thử thách']:chapters;
     names.forEach((name,i)=>{
       const btn=el('button','pi-btn','Chương '+(i+1)+' · '+name);
       btn.disabled=i>=unlocked(lesson.id);
@@ -192,6 +193,14 @@
     setPrompt(scores.length===6?'Con đã hoàn thành cả 6 chương!':'Hoàn thành 5 bài để mở chương tiếp theo',['Con chọn bài muốn chơi nhé']);
   }
 
+  function clockSet(level=1){
+    const hours=shuffle(range(1,12));
+    const first=window.mathLab.clockTarget(level,0,hours[0]).hour;
+    return [first,...hours.filter(n=>n!==first).slice(0,4)].map((hour,i)=>({
+      type:'clockSet',level,h:window.mathLab.clockTarget(level,i,hour).time
+    }));
+  }
+
   function blockSet(level=1){
     const [lo,hi]=[[6,10],[6,10],[11,15],[11,15],[16,20],[15,20]][level-1];
     return sample(range(lo,hi),5).map((total,i)=>{
@@ -204,6 +213,7 @@
   }
   function chapterSet(id,level){
     if(id==='blocks')return blockSet(level);
+    if(id==='clockSet')return clockSet(level);
     if(id==='tv10')return sample([...new Set(L.traceGroups.flat())].slice(0,5+level*3),5).map(letter=>({type:'traceLetter',letter}));
     if(id==='tv11'){
       const stories=[...L.stories].sort((a,b)=>a.sentences.join('').length-b.sentences.join('').length);
@@ -424,6 +434,7 @@
       ...sample(range(11, 20), 3).map(n => ({ type: 'tenFrame', n })),
       ...sample(range(11, 20), 2).map(n => ({ type: 'pickNumber', n, options: numberOptions(n, 4, 11, 20) }))
     ],
+    clockSet: () => clockSet(),
     toan10: () => {
       const hours = sample(range(1, 12), 5);
       return [
@@ -516,7 +527,7 @@
         const wrap = el('div', 'ls-node-wrap');
         const node = el('button', 'ls-node');
         if (marks(lesson.id).length===6) node.classList.add('done');
-        voyage.cover(node,lesson.id);
+        window.lessonArt(node,lesson.id);
         node.setAttribute('aria-label',lesson.title+' · Đã xong '+marks(lesson.id).length+' chương');
         node.addEventListener('click', () => onNodeClick(lesson, node));
         const meter=el('span','ls-node-stars');
@@ -1353,6 +1364,9 @@
     },
 
     // Xem đồng hồ: nhìn đồng hồ -> chọn giờ
+    clockSet(ex, area) {
+      window.clockGame(area,ex.h,ex.level,{setPrompt,correct,wrong});
+    },
     clockRead(ex, area) {
       area.appendChild(window.mathLab.clockSvg(ex.h, 'big'));
       area.appendChild(choiceRow(ex.options, v => {

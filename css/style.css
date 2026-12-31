@@ -3046,7 +3046,7 @@ body {
 }
 .lesson-chapters[data-world]:not([data-world="-1"]) button::before,
 .lesson-chapters[data-world]:not([data-world="-1"]) .pi-boat::before,
-#lsMap .ls-node::before,#lsDaily::before{
+#lsDaily::before{
  background:url(../icons/worlds.png) var(--scene,0 0)/500% 500% no-repeat
 }
 .lesson-chapters[data-world]:not([data-world="-1"]) .pi-boat::before{background-position:var(--vehicle)}
@@ -3070,9 +3070,11 @@ body:has(#sec-lessons.active #lsMap:not(.is-hidden)) .tab-btn.active{background:
 #lsTracks .ls-path::before{display:none}
 #lsTracks .ls-node-wrap{width:clamp(139px,13.5vw,202px);scroll-snap-align:start}
 #lsMap .ls-node{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:100%;height:auto;min-height:0;padding:6px 2px 10px;border:2px solid white;border-radius:21px;background:linear-gradient(white 0%,color-mix(in srgb,var(--sky) 24%,white));box-shadow:0 4px 0 color-mix(in srgb,var(--land) 40%,white),0 5px 10px #32496713}
-#lsMap .ls-node::before{content:"";width:clamp(78px,13vh,136px);aspect-ratio:1;transition:transform .2s}
-#lsMap .ls-node:hover::before{transform:translateY(-3px)}
-#lsMap .ls-node[data-world="-1"]::before{background:url(../icons/islands.png) 0 0/300% 200%}
+#lsTracks .ls-track-tv{--sky:#ffe0eb;--land:#ffacc2}
+#lsTracks .ls-track-toan{--sky:#cceaff;--land:#78baf4}
+#lsMap .lesson-art{height:clamp(78px,13vh,136px);width:92%;transition:transform .2s;filter:drop-shadow(0 4px 3px #35215921);font-family:var(--font-family);font-weight:900;pointer-events:none}
+#lsMap .ls-node:hover .lesson-art{transform:translateY(-3px)}
+
 #lsMap .ls-node-title{color:#243458;font:800 clamp(13px,1.28vw,19px)/1.15 var(--font-family);display:grid;place-items:center;min-height:2.3em}
 #lsMap .ls-node-stars{display:flex;gap:3px;width:72%}
 .ls-node-stars i{height:6px;flex:1;border-radius:5px;background:#232f581c}
@@ -3086,6 +3088,42 @@ body:has(#sec-lessons.active #lsMap:not(.is-hidden)) .tab-btn.active{background:
  #lsDaily .ls-daily-icon{font-size:22px}
  #lsDaily .ls-daily-title{max-width:125px;font-size:16px}
  #lsTracks .ls-track{padding:3px}
- #lsMap .ls-node::before{width:64px}
+ #lsMap .lesson-art{height:64px}
 }
 @media(max-width:780px){#lsDaily::before{display:none}#lsDaily{flex-wrap:wrap}#lsDaily .ls-daily-title{max-width:none}}
+/* Bài nghe và chỉnh giờ */
+.ls-area:has(.time-workshop),#mtArea:has(.time-workshop){overflow:auto;justify-content:safe center}
+.time-workshop{display:flex;flex:1 0 195px;width:100%;align-items:center;justify-content:center;gap:clamp(16px,5vw,80px);container-type:size}
+.time-face{flex:none;width:min(48vw,98cqh,510px);aspect-ratio:1;border-radius:50%;background:#e6f4ff;box-shadow:0 6px 0 #bdd6f2,0 15px 28px #29265f20}
+.mt-clock.adjust{width:100%;height:100%;touch-action:none;user-select:none;cursor:grab}
+.mt-clock.adjust:active{cursor:grabbing}
+.mt-clock.adjust .mt-clock-num{font-size:18px;fill:#2c3263}
+.minute-label{text-anchor:middle;dominant-baseline:central;fill:#165e9d;font:800 9px var(--font-family)}
+.time-workshop .hour,.choose-hour{--hand:#e35623;--pale:#fff0dc}
+.time-workshop .minute,.choose-minute{--hand:#0775cb;--pale:#e1f4ff}
+.dial-hand line,.dial-hand circle{stroke:var(--hand)}
+.dial-hand.holding,.dial-hand:focus-visible{filter:drop-shadow(0 0 4px var(--hand))}
+.time-tools{display:grid;gap:clamp(7px,2.5cqh,18px);width:min(40vw,385px);font:800 clamp(17px,2vw,25px)/1.2 var(--font-family);color:#2b3264}
+.time-workshop button{font:inherit;cursor:pointer;touch-action:manipulation;min-height:64px;border-radius:22px;background:white;color:inherit;border:2px solid #dddef3;box-shadow:0 4px #dddef3}
+.time-workshop button:active{transform:translateY(3px);box-shadow:none}
+.time-workshop .time-check{background:#6446c5;color:white;border-color:#6446c5;box-shadow:0 5px #402894}
+.time-workshop .time-check.right{color:#087953;background:#c9f9df;border-color:#7ce2b1}
+.time-message{min-height:2.4em;text-align:center;display:grid;place-items:center;font-size:.88em}
+.time-select{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.time-select button{color:var(--hand);font-size:.88em;background:var(--pale);box-shadow:none;border:3px solid transparent}
+.time-select button[aria-pressed=true]{border-color:var(--hand)}
+#mtArea:has(.time-workshop) .pi-row:empty{display:none}
+@container (max-height:315px){
+ .time-tools{font-size:17px;gap:6px;width:min(47vw,420px);grid-template-columns:1fr 1fr}
+ .time-select,.time-message{grid-column:1/-1}
+ .time-listen{grid-row:3;grid-column:1}
+ .time-check{grid-row:3;grid-column:2}
+}
+@media(max-height:520px){
+ .game-container:has(.active .time-workshop){padding-block:4px}
+ #lsPlayer:has(.time-workshop) #lsBanner,
+ #sec-math:has(.time-workshop) :is(.mt-bottom,#mtModes){display:none}
+ #lsPlayer:has(.time-workshop) .ls-topbar{margin-bottom:0}
+ #mtArea:has(.time-workshop){gap:3px;padding-top:0}
+ .time-face{width:min(44vw,95cqh)}
+}

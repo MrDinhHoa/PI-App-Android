@@ -220,3 +220,6 @@ js/voyage.js dùng đường SVG chung cho bản đồ và hoạt cảnh. Ví v�
 ## v33 — Trang chủ phiêu lưu
 20 thẻ bài tự chọn không đánh số. js/voyage.js dùng icons/worlds.png cho 5 chủ đề tính cả biển với islands.png. 40 bài luyện có các thứ tự chặng riêng. Kiểm thử docs/home33.test.cjs, chapters29, chapter25.
 Xem đồng hồ, Đồng hồ và Xem giờ dùng chung clockQuestion, clockWords, clockSvg với mốc 5 phút. Đã thử home33, chapters29, voice24.
+
+## v34 — Nghe và chỉnh giờ, minh họa nội dung
+Thẻ bài dùng js/lesson-art.js và tài nguyên pi26. Thế giới trong js/voyage.js chỉ dùng ở bản đồ chương và khi nhận thưởng. Bài clockSet có sáu chương, năm câu mỗi chương, dùng chung clockTarget và clockGame với câu 2, 4 trong Làm toán > Đồng hồ. Kim chỉnh theo nấc 5 phút và góc kim giờ phụ thuộc cả phút. Giọng Việt đọc trọn câu, khi thiếu có bản thu số và "giờ" lưu ngoại tuyến. Đã kiểm tra Chrome bằng docs/clock34.test.cjs, home33, chapters29, chapter25 và audio30, chưa nghe trực tiếp trên máy Pi.

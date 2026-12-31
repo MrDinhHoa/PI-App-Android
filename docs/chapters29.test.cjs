@@ -24,7 +24,7 @@ await p.evaluate(()=>{kidsAudio.speakSequence=async()=>true;kidsAudio.speak=asyn
 const click=sel=>p.locator(sel).first().click();
 const count=sel=>p.locator(sel).count();
 assert.equal(await count('.ls-node.locked'),0);
-assert.equal(await count('.ls-node'),20);
+assert.equal(await count('.ls-node'),21);
 await click('.ls-track-toan .ls-node');
 assert.equal(await count('.lesson-chapters button'),6);
 assert.equal(await count('.lesson-chapters button:enabled'),1);

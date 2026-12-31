@@ -5,9 +5,9 @@ window.voyage=(()=>{
     node.textContent=text;
     return node;
   };
-  // Stable destinations across the home card, chapter picker and celebration.
+  // Stable destinations for the chapter picker and celebration.
   const covers={tv1:0,tv2:17,tv3:11,tv4:1,tv5:5,tv6:3,tv7:4,tv8:8,tv9:15,tv10:6,tv11:19,
-    blocks:-1,toan3:10,toan4:2,toan5:7,toan6:16,toan7:12,toan8:18,toan9:9,toan10:13};
+    blocks:-1,toan3:10,toan4:2,toan5:7,toan6:16,toan7:12,toan8:18,toan9:9,toan10:13,clockSet:14};
   const routes=[
     [0,1,2,3,4,6],[5,6,9,7,8,19],[10,13,12,11,14,8],[15,16,17,18,19,4]
   ];
@@ -30,12 +30,6 @@ window.voyage=(()=>{
   }
   function sprite(node,n,prop){
     node.style.setProperty(prop,(n%5*25)+'% '+[0,24.8,48.5,72.4,97.1][Math.floor(n/5)]+'%');
-  }
-  function cover(node,id){
-    const t=theme(id);
-    node.dataset.world=t.group;
-    if(t.scene>=0)sprite(node,t.scene,'--scene');
-    node.title=t.name;
   }
   function chart(grid,id,from){
     const islands=[...grid.querySelectorAll('button')];
@@ -127,5 +121,5 @@ window.voyage=(()=>{
     }
     requestAnimationFrame(tick);
   }
-  return {chart,finish,cover};
+  return {chart,finish};
 })();

@@ -220,6 +220,7 @@ window.LESSONS_DATA = {
     { id: 'toan7', track: 'toan', icon: '➕', title: 'Phép cộng & trừ', intro: 'Bài bảy. Phép cộng và trừ trực quan. Bé cùng cô tính nhé!' },
     { id: 'toan8', track: 'toan', icon: '🔷', title: 'Hình & Quy luật', intro: 'Bài tám. Hình học và quy luật logic. Bé tìm hình khối và hình tiếp theo nhé!' },
     { id: 'toan9', track: 'toan', icon: '🔟', title: 'Số đến 20', intro: 'Bài chín. Số đến hai mươi. Mười chấm tròn là một chục, con đếm thêm cùng cô nhé!' },
+    { id: 'clockSet', track: 'toan', icon: '🕒', title: 'Nghe và chỉnh giờ', intro: '' },
     { id: 'toan10', track: 'toan', icon: '🕐', title: 'Xem đồng hồ', intro: 'Bài mười. Xem đồng hồ. Kim ngắn chỉ giờ, kim dài chỉ số mười hai là giờ đúng nhé!' }
   ]
 };

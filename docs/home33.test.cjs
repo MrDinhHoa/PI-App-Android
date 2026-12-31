@@ -24,10 +24,10 @@ await p.evaluate(()=>{kidsAudio.speakSequence=async()=>true;kidsAudio.speak=asyn
 const click=sel=>p.locator(sel).first().click();
 const count=sel=>p.locator(sel).count();
 assert.equal(await count('.ls-node.locked'),0);
-assert.equal(await count('.ls-node'),20);
+assert.equal(await count('.ls-node'),21);
 for(const width of [1180,844]){await p.setViewportSize({width,height:width===844?390:760});await p.waitForTimeout(500);await p.screenshot({path:"../home"+width+".png"})}
 assert.equal(await count('.ls-node-num'),0);
-assert.equal(await count('.ls-node:enabled'),20);
+assert.equal(await count('.ls-node:enabled'),21);
 await p.setViewportSize({width:1180,height:760});
 for(const [track,group] of [['tv','3'],['toan','2']]){
  await click('.ls-track-'+track+' .shelf-arrow:last-child');

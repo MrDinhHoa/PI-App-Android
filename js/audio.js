@@ -412,7 +412,7 @@ class KidsAudio {
     });
   }
 
-  async speakSequence(input,{gap=450,rate=.88,onStep}={}){
+  async speakSequence(input,{gap=450,rate=.88,onStep,recordedWords}={}){
     const token=++this.seqToken;
     this.stopSpeech();
     const parts=input.map((p,index)=>({
@@ -432,7 +432,9 @@ class KidsAudio {
       result=await this.narrate(parts,this.teacher,rate,step);
     }
     if(result==='failed'&&token===this.seqToken){
-      result=await this.recordings(parts,gap,step,token);
+      // Some prompts have a shorter spoken form in the offline voice library.
+      const clips=recordedWords&&!step?recordedWords.map(text=>({text})):parts;
+      result=await this.recordings(clips,gap,step,token);
       if(result==='failed'&&synth&&!native&&token===this.seqToken)
         result=await this.narrate(parts,this.teacher,rate,step);
     }
