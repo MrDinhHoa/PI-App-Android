@@ -1,4 +1,4 @@
-const CACHE_NAME = 'behocvui-v34';
+const CACHE_NAME = 'behocvui-v35';
 
 const CORE_ASSETS = [
   './icons/islands.png',
@@ -6,6 +6,7 @@ const CORE_ASSETS = [
   './icons/worlds.png',
   './js/voyage.js',
   './js/lesson-art.js',
+  './js/subjects.js',
   './js/clock-game.js',
   './',
   './index.html',
@@ -281,6 +282,9 @@ self.addEventListener('install', (event) => {
 
     // Tải trước giọng cô cho các câu sinh ngẫu nhiên, kể cả số 0–100.
     const shared = new Set([
+      'con ghép tiếng','đây là tiếng','có dấu gì','con chọn vần đúng để ghép thành tiếng',
+      'chưa đúng rồi, con thử lại cùng cô nhé','bảng chữ cái! con chạm vào chữ để nghe cô đọc nhé',
+      'cỗ máy ghép vần! con kéo chữ vào máy nhé',
       'con chạm vào','con chạm vào từng','để đếm cùng cô nhé',
       'không','một','hai','ba','bốn','năm','sáu','bảy','tám','chín','mười','thêm','bớt đi','còn lại mấy','có tất cả mấy',
       'chú vịt','con cá','quả bóng','con bọ rùa','bông hoa','chú gà con','con rùa','khu trò chơi',
@@ -315,7 +319,7 @@ self.addEventListener('install', (event) => {
     ]);
     const voiceIndex = await cache.match('./audio/voice/index.json');
     const voices = Object.entries(await voiceIndex.json())
-      .filter(([text, id]) => /^\d+$/.test(text) || id.startsWith('pi24_') || id.startsWith('pi26_') || shared.has(text))
+      .filter(([text, id]) => !text.includes(' ') || /^\d+$/.test(text) || id.startsWith('pi24_') || id.startsWith('pi26_') || shared.has(text))
       .map(([,id]) => './audio/voice/' + id + '.mp3');
     for (let i=0; i<voices.length; i+=12) {
       await Promise.allSettled(voices.slice(i,i+12).map(path=>cache.add(path)));

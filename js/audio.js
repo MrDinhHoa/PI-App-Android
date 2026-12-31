@@ -412,7 +412,7 @@ class KidsAudio {
     });
   }
 
-  async speakSequence(input,{gap=450,rate=.88,onStep,recordedWords}={}){
+  async speakSequence(input,{gap=450,rate=.88,onStep,recordedWords,spelling=false,vietnameseOnly=false}={}){
     const token=++this.seqToken;
     this.stopSpeech();
     const parts=input.map((p,index)=>({
@@ -421,7 +421,7 @@ class KidsAudio {
     if(!parts.length)return true;
     if(this.ctx?.state==='suspended')this.ctx.resume().catch(()=>{});
     const step=onStep?(i=>onStep(parts[i].index)):null;
-    const phonics=parts.some(p=>p.clip)&&(onStep||!parts.some(p=>p.text.includes(' ')));
+    const phonics=spelling||parts.some(p=>p.clip)&&(onStep||!parts.some(p=>p.text.includes(' ')));
     const synth='speechSynthesis' in window&&typeof SpeechSynthesisUtterance!=='undefined';
     if(this._indexReady)await this._indexReady;
     if(token!==this.seqToken)return false;
@@ -435,8 +435,15 @@ class KidsAudio {
       // Some prompts have a shorter spoken form in the offline voice library.
       const clips=recordedWords&&!step?recordedWords.map(text=>({text})):parts;
       result=await this.recordings(clips,gap,step,token);
-      if(result==='failed'&&synth&&!native&&token===this.seqToken)
-        result=await this.narrate(parts,this.teacher,rate,step);
+      if(result==='failed'&&synth&&!native&&token===this.seqToken){
+        // Keep a Vietnamese reading voice and distinct beats when a sample is absent.
+        if(spelling||vietnameseOnly){
+          if(this.teacher){
+            const units=spelling?parts.map(p=>({...p,text:p.text+'.'})):parts;
+            result=await this.narrate(units,this.teacher,rate,step);
+          }
+        }else result=await this.narrate(parts,this.teacher,rate,step);
+      }
     }
     if(token!==this.seqToken||result==='cancel')return false;
     onStep?.(-1);

@@ -24,30 +24,10 @@
 
     <!-- Navigation Tabs (Buttons to switch modes) -->
     <nav class="nav-tabs">
-      <button class="tab-btn active" data-tab="lessons">
-        <span class="tab-icon">📚</span>
-        <span class="tab-label">Bài Học</span>
-      </button>
-      <button class="tab-btn" data-tab="games">
-        <span class="tab-icon">🎮</span>
-        <span class="tab-label">Trò Chơi</span>
-      </button>
-      <button class="tab-btn" data-tab="alphabet">
-        <span class="tab-icon">🅰️</span>
-        <span class="tab-label">Chữ Cái</span>
-      </button>
-      <button class="tab-btn" data-tab="blend">
-        <span class="tab-icon">⚙️</span>
-        <span class="tab-label">Ghép Vần</span>
-      </button>
-      <button class="tab-btn" data-tab="spelling">
-        <span class="tab-icon">🔤</span>
-        <span class="tab-label">Đánh Vần</span>
-      </button>
-      <button class="tab-btn" data-tab="math">
-        <span class="tab-icon">➕</span>
-        <span class="tab-label">Làm Toán</span>
-      </button>
+      <button class="tab-btn active" data-tab="lessons"><span class="tab-icon">🏠</span><span class="tab-label">Trang chủ</span></button>
+      <button class="tab-btn" data-tab="tv"><span class="tab-icon">📚</span><span class="tab-label">Tiếng Việt</span></button>
+      <button class="tab-btn" data-tab="math"><span class="tab-icon">🧮</span><span class="tab-label">Toán</span></button>
+      <button class="tab-btn" data-tab="games"><span class="tab-icon">🎮</span><span class="tab-label">Trò chơi</span></button>
     </nav>
 
     <!-- Star Reward Counter -->
@@ -66,6 +46,10 @@
 
   <!-- Main Game Stage -->
   <main class="game-container">
+    <section class="game-section" id="sec-subject">
+      <nav id="subjectTopics" aria-label="Nhóm bài học"></nav>
+      <div id="subjectCards"></div>
+    </section>
     
     <!-- PHASE 2: LESSONS (BÀI HỌC) - lesson map + lesson player -->
     <section class="game-section active" id="sec-lessons">
@@ -90,12 +74,10 @@
     <!-- PHASE 3: GAME ZONE (KHU TRÒ CHƠI) + BALLOON MINI-GAME -->
     <section class="game-section" id="sec-games">
       <div class="mg-lobby" id="mgLobby" data-view="lobby">
-        <div class="section-title">
-          <h2>Khu trò chơi 🎮</h2>
-        </div>
         <div class="mg-keys-banner">
-          <span>Bé có <b id="mgKeyCount">0</b> 🔑 · Mỗi lượt chơi cần 1 chìa khóa, chơi 2 phút</span>
-          <button class="action-btn is-hidden" id="mgNoKey">📚 Học bài để nhận chìa khóa</button>
+          <img src="icons/pi26/video-game.png" alt="">
+          <div><h2>Khu trò chơi</h2><span>Con có <b id="mgKeyCount">0</b> 🔑 · Mỗi lượt dùng 1 chìa khóa trong 2 phút</span></div>
+          <button class="action-btn is-hidden" id="mgNoKey">📚 Học để nhận chìa khóa</button>
         </div>
         <div class="mg-cards">
           <button class="mg-card ready" id="mgCardBalloon" data-best-key="beHocVui.balloonBest.v1">
@@ -347,7 +329,6 @@
 
     <!-- SECTION 3: MATH (BÉ LÀM TOÁN TRỰC QUAN) -->
     <section class="game-section" id="sec-math">
-      <div class="mt-modes" id="mtModes"></div>
       <div class="mt-area" id="mtArea"></div>
       <div class="mt-bottom">
         <button class="ls-home ls-replay" id="mtReplay" title="Nghe lại">🔊</button>
@@ -416,6 +397,7 @@
   <script src="js/spell-lab.js"></script>
   <script src="js/blend-lab.js"></script>
   <script src="js/abc-lab.js"></script>
+  <script src="js/subjects.js"></script>
   <script src="js/illustrations.js"></script>
   <script>
     if ('serviceWorker' in navigator) {

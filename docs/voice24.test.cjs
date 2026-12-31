@@ -31,15 +31,12 @@ check([...LESSONS_DATA.praises,'Chưa đúng rồi, con thử lại cùng cô nh
 document.querySelector('[data-tab=math]').click();
 let seq;
 kidsAudio.speakSequence=async parts=>{seq=parts;check(parts);return true};
-mathLab.selectMode('practice');
-const area=document.querySelector('#mtArea'), tabs=()=>[...area.querySelectorAll(".pi-tabs button")];
+const area=document.querySelector('#mtArea');
 let count=0;
+const groups=Object.values(mathLab.MODES.practice.groups);
 for(let level=1;level<=6;level++){
- for(let i=0;i<6;i++){
- tabs()[i].click();
- const items=()=>[...area.querySelectorAll('.pi-group button')];
- for(let j=0;j<items().length;j++){
- const name=items()[j].firstChild.textContent;
+ for(const group of groups){
+ for(const name of group){
  topics.add(name);
  mathLab.progress['level:'+name]=level;
  const book=mathLab.progress['book:'+name] ||= {};
@@ -47,8 +44,9 @@ for(let level=1;level<=6;level++){
  book[level]={seed:10963,round:0,step};
  seq=null;
  for(let k=1;k<level;k++)book[k].round=1;
- items()[j].click();
- items()[level-1].click();
+ mathLab.selectMode('practice',name);
+ area.querySelectorAll('.lesson-chapters button')[level-1].click();
+ if(Boolean(area.querySelector('canvas'))!==groups[0].includes(name))errors.push(name+' handwriting');
  const title=area.querySelector('.pi-task')?.textContent;
  if(!seq?.length)errors.push(name);
  const old=seq;seq=null;
@@ -56,7 +54,7 @@ for(let level=1;level<=6;level++){
  if(JSON.stringify(seq)!==JSON.stringify(old))errors.push(name+' replay');
 
  count++;
- area.querySelector('button').click();
+
  }
  }
  }

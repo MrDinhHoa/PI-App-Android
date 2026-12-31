@@ -478,7 +478,7 @@
   // ==================== CÁC DẠNG CÂU HỎI ====================
   const MODES = {
     board: { icon: '🔤', label: 'Bảng chữ cái' },
-    trace: { icon: '✍️', label: 'Tập tô', render: traceLetter },
+    trace: { icon: '✍️', label: 'Tô chữ cái', render: traceLetter },
 
     // 🔠 Chữ hoa <-> chữ thường
     cases: {
@@ -571,6 +571,7 @@
   function renderModes() {
     modesEl.innerHTML = '';
     Object.entries(MODES).forEach(([key, m]) => {
+      if((key==='trace')!==(st.mode==='trace'))return;
       const b = el('button', `mt-mode${key === st.mode ? ' active' : ''}`);
       b.append(el('span', 'mt-mode-icon', m.icon), el('span', 'mt-mode-label', m.label));
       b.addEventListener('click', () => {

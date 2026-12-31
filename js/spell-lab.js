@@ -86,7 +86,6 @@
     const single = r.length === 1 && P.findLetter(r);
     return single ? P.phonemePart(single, true) : { text: r, clip: `van-${P.slug(r)}` };
   }
-  const tonePart = t => (t.mark ? P.tonePart(t) : 'thanh ngang');
   const toneSample = t => P.applyTone('a', t.mark);
   const toneLabel = t => (t.mark ? `dấu ${t.name}` : 'không dấu');
 
@@ -106,19 +105,41 @@
   const sectionActive = () => section.classList.contains('active');
 
   function nextWord() {
-    let w;
-    do { w = pick(BANK); } while (w === st.lastWord);
-    st.lastWord = w;
-    return w;
+    const a=audio();
+    const voice=a.teacher||a.getViVoice();
+    const native=voice&&(voice.localService||navigator.onLine);
+    const available=BANK.filter(w=>w!==st.lastWord&&
+      (native||P.spellParts(w.text).every(unit=>a.resolveClipUrl(unit))));
+    // The index may still be loading on the first tap.
+    st.lastWord=available.length?pick(available):BANK[0];
+    return st.lastWord;
   }
 
-  function setPrompt(text, voice) {
-    st.prompt = voice;
-    bannerEl.textContent = text;
-    if (sectionActive()) playPrompt();
+  function readUnits(parts,highlight) {
+    return audio().speakSequence(parts,{gap:430,rate:.76,spelling:true,onStep:highlight});
+  }
+  function setPrompt(text,voice,recordedWords) {
+    st.prompt=voice;
+    st.recordedWords=recordedWords;
+    bannerEl.textContent=text;
+    if(sectionActive())playPrompt();
   }
   function playPrompt() {
-    if (st.prompt) audio().speakSequence(st.prompt, { gap: 300, rate: 0.82 });
+    if(!st.prompt||!sectionActive()||st.solved)return;
+    if(st.mode==='listen')return readUnits(st.prompt);
+    return audio().speakSequence(st.prompt,{rate:.83,vietnameseOnly:true,recordedWords:st.recordedWords});
+  }
+  function question(w,kind) {
+    const prompt={
+      onset:'Tiếng “'+w.text+'” bắt đầu bằng âm gì?',
+      rhyme:'Tiếng “'+w.text+'” có vần gì?',
+      tone:'Tiếng “'+w.text+'” có dấu gì?',
+      letters:'Con xếp các chữ thành tiếng “'+w.text+'” nhé!'
+    }[kind];
+    const recorded=kind==='tone'?['Đây là tiếng',w.text,'có dấu gì?']:
+      kind==='rhyme'?['Con chọn vần đúng để ghép thành tiếng',w.text]:
+      ['Con ghép tiếng',w.text];
+    setPrompt(prompt,[prompt],recorded);
   }
   function choiceRow(items, make) {
     const row = el('div', 'mt-choices');
@@ -141,19 +162,25 @@
     }
     const praise = pick(L.praises);
     bannerEl.textContent = `🎉 ${praise}`;
-    await audio().speakSequence([praise, ...parts], { gap: 380, rate: 0.82 });
+    await sleep(460);
+    if(token!==st.token||!sectionActive())return;
+    if(parts.length){
+      const beats=parts.map(part=>el('span','sp-beat',part.text||part));
+      bannerEl.replaceChildren(...beats);
+      await readUnits(parts,i=>beats.forEach((beat,k)=>beat.classList.toggle('reading',i===k)));
+    }
     await sleep(700);
-    if (token === st.token) nextQuestion();
+    if(token===st.token&&sectionActive())nextQuestion();
   }
-  function wrong(node, parts) {
+  function wrong(node) {
     if (st.solved) return;
     st.mistakes++;
     logAnswer(false);
     audio().playBoing();
     if (node) bounce(node, 'anim-shake');
-    audio().speakSequence(parts || ['Chưa đúng rồi, con thử lại cùng cô nhé!'], { gap: 300, rate: 0.82 });
+    audio().speakSequence(['Chưa đúng rồi, con thử lại cùng cô nhé!'],{vietnameseOnly:true});
   }
-  const finalParts = w => [...P.spellParts(w.text), ...(w.say ? [w.say] : [])];
+  const finalParts=w=>P.spellParts(w.text);
 
   // Hình + ô kết quả dùng chung
   function hero(w, showPic = true) {
@@ -201,15 +228,15 @@
                 slotO.textContent = o;
                 slotO.classList.remove('active');
                 slotO.classList.add('filled');
-                audio().speakSequence([onsetPart(o)], { rate: 0.82 }).then(() => { if (token === st.token) stepRhyme(); });
+                readUnits([onsetPart(o)]).then(() => { if (token === st.token && sectionActive()) stepRhyme(); });
                 choices.innerHTML = '';
               } else {
-                wrong(b, ['Đây là', onsetPart(o), 'Tiếng', w.text, 'có âm đầu là', onsetPart(a.onset)]);
+                wrong(b);
               }
             });
             return b;
           }));
-          setPrompt(`Bé ghép tiếng "${w.text}". Âm đầu là gì? 🧱`, ['Con ghép tiếng', w.text, 'Âm đầu là gì?']);
+          question(w,'onset');
         };
         const stepRhyme = () => {
           slotR.classList.add('active');
@@ -223,15 +250,15 @@
                 slotR.classList.remove('active');
                 slotR.classList.add('filled');
                 choices.innerHTML = '';
-                audio().speakSequence([onsetPart(a.onset), rhymePart(r), a.base], { gap: 380, rate: 0.8 })
-                  .then(() => { if (token === st.token) stepTone(); });
+                readUnits([onsetPart(a.onset), rhymePart(r), a.base])
+                  .then(() => { if (token === st.token && sectionActive()) stepTone(); });
               } else {
-                wrong(b, ['Đây là vần', rhymePart(r), 'Tiếng', w.text, 'có vần', rhymePart(a.rhyme)]);
+                wrong(b);
               }
             });
             return b;
           }));
-          setPrompt(`Vần của tiếng "${w.text}" là gì? 🎵`, ['Vần của tiếng', w.text, 'là gì?']);
+          question(w,'rhyme');
         };
         const stepTone = () => {
           slotT.classList.add('active');
@@ -248,12 +275,12 @@
                 result.classList.add('filled');
                 correct(b, finalParts(w));
               } else {
-                wrong(b, ['Đây là', tonePart(t), 'Con nghe lại nhé:', w.text]);
+                wrong(b);
               }
             });
             return b;
           }));
-          setPrompt(`Tiếng "${w.text}" có dấu gì? ✨`, [a.base, 'thành', w.text, 'Tiếng', w.text, 'có dấu gì?']);
+          question(w,'tone');
         };
         stepOnset();
       }
@@ -303,18 +330,18 @@
               slotEls[next].textContent = t;
               slotEls[next].classList.add('filled');
               const item = P.findLetter(t);
-              audio().speakSequence([item ? P.phonemePart(item, false) : t], { rate: 0.85 });
+              const heard=readUnits([item ? P.phonemePart(item, false) : t]);
               next++;
               if (next === tokens.length) {
                 pool.classList.add('done');
-                if (a.tone.mark) askTone();
-                else {
-                  correct(null, finalParts(w));
-                }
+                heard.then(()=>{
+                  if(token!==st.token||!sectionActive())return;
+                  if(a.tone.mark)askTone();
+                  else correct(null,finalParts(w));
+                });
               }
             } else {
-              const want = P.findLetter(tokens[next]);
-              wrong(b, ['Chưa đúng rồi! Chữ tiếp theo là', want ? P.phonemePart(want, false) : tokens[next]]);
+              wrong(b);
               bounce(slotEls[next], 'anim-jump', 500);
             }
           });
@@ -335,18 +362,16 @@
                 toneSlot.classList.add('filled');
                 correct(b, finalParts(w));
               } else {
-                wrong(b, ['Đây là', tonePart(t), 'Con nghe lại nhé:', w.text]);
+                wrong(b);
               }
             });
             return b;
           }));
           pool.replaceWith(tones);
-          bannerEl.textContent = `Tiếng "${w.text}" có dấu gì? ✨`;
-          st.prompt = ['Tiếng', w.text, 'có dấu gì?'];
-          audio().speakSequence(['Còn dấu thanh nữa! Tiếng', w.text, 'có dấu gì?'], { gap: 300, rate: 0.82 });
+          question(w,'tone');
         };
 
-        setPrompt(`Bé xếp chữ cái để viết tiếng "${w.text}" nhé! 🔤`, ['Con xếp chữ cái để viết tiếng', w.text, ...P.spellParts(w.text)]);
+        question(w,'letters');
       }
     },
 
@@ -363,14 +388,14 @@
           b.addEventListener('click', () => {
             if (x === w) {
               b.appendChild(el('span', 'sp-pic-word', w.text));
-              correct(b, [w.text, ...(w.say ? [w.say] : [])]);
+              correct(b, finalParts(w));
             } else {
-              wrong(b, ['Đây là', x.text, 'Con nghe cô đánh vần lại nhé!', ...P.spellParts(w.text)]);
+              wrong(b);
             }
           });
           return b;
         }));
-        setPrompt('Bé nghe cô đánh vần rồi chọn hình đúng nhé! 👂', ['Con nghe cô đánh vần nhé!', ...P.spellParts(w.text)]);
+        setPrompt('Bé nghe cô đánh vần rồi chọn hình đúng nhé! 👂', P.spellParts(w.text));
       }
     },
 
@@ -389,22 +414,19 @@
         box.appendChild(word);
         area.appendChild(box);
 
-        let opts, label, voiceQ, cls, sayOpt, isRight, reveal, doneParts;
+        let opts, label, cls, isRight, reveal;
         if (ask === 'onset') {
-          opts = onsetOptions(a.onset); cls = 'onset'; label = o => o; sayOpt = onsetPart;
-          isRight = o => o === a.onset; voiceQ = 'có âm đầu là gì?';
+          opts = onsetOptions(a.onset); cls = 'onset'; label = o => o;
+          isRight = o => o === a.onset;
           reveal = () => on.classList.add('hl');
-          doneParts = ['Tiếng', w.text, 'có âm đầu', onsetPart(a.onset)];
         } else if (ask === 'rhyme') {
-          opts = rhymeOptions(a.rhyme); cls = 'rhyme'; label = r => r; sayOpt = rhymePart;
-          isRight = r => r === a.rhyme; voiceQ = 'có vần gì?';
+          opts = rhymeOptions(a.rhyme); cls = 'rhyme'; label = r => r;
+          isRight = r => r === a.rhyme;
           reveal = () => rest.classList.add('hl');
-          doneParts = ['Tiếng', w.text, 'có vần', rhymePart(a.rhyme)];
         } else {
-          opts = toneOptions(a.tone); cls = 'tone'; label = null; sayOpt = tonePart;
-          isRight = t => t === a.tone; voiceQ = 'có dấu gì?';
+          opts = toneOptions(a.tone); cls = 'tone'; label = null;
+          isRight = t => t === a.tone;
           reveal = () => rest.classList.add('hl-tone');
-          doneParts = ['Tiếng', w.text, a.tone.mark ? 'có dấu' : 'không có dấu', ...(a.tone.mark ? [tonePart(a.tone)] : [])];
         }
         area.appendChild(choiceRow(opts, o => {
           const b = el('button', `mt-card sp-tile ${cls}`);
@@ -413,15 +435,14 @@
           b.addEventListener('click', () => {
             if (isRight(o)) {
               reveal();
-              correct(b, doneParts);
+              correct(b, finalParts(w));
             } else {
-              wrong(b, ['Đây là', sayOpt(o), 'Con đọc chậm lại cùng cô nhé:', ...P.spellParts(w.text)]);
+              wrong(b);
             }
           });
           return b;
         }));
-        const qText = { onset: 'có âm đầu là gì', rhyme: 'có vần gì', tone: 'có dấu gì' }[ask];
-        setPrompt(`Tiếng "${w.text}" ${qText}? 🔍`, ['Tiếng', w.text, voiceQ]);
+        question(w,ask);
       }
     }
   };
@@ -460,13 +481,7 @@
   });
 
   function enter() {
-    if (!st.mode) {
-      st.mode = 'build';
-      renderModes();
-      nextQuestion();
-      return;
-    }
-    playPrompt();
+    selectMode(st.mode||'build');
   }
 
   window.spellLab = { enter, selectMode, st, MODES, BANK, progress };

@@ -1,5 +1,5 @@
 window.piPractice = function({el,randInt:R,pick,shuffle,st,progress,saveProgress,correct,wrong,setPrompt,nextQuestion,clockSvg,audio}) {
-  let view='play', topic='Tập tô', writing=true, menu=true;
+  let view='play', topic='Tập tô';
   const groups={
     '✍️ Viết số':['Tập tô','Nhìn và viết','Nghe và viết','Tính và viết'],
     '🔢 Dãy số':['Điền số','Đếm ngược','Cách hai','Liền trước','Liền sau','Ở giữa','Lớn nhất','Xếp tăng dần','Chục và đơn vị'],
@@ -51,7 +51,6 @@ window.piPractice = function({el,randInt:R,pick,shuffle,st,progress,saveProgress
       case 'Xếp tăng dần':return ['Con chọn các số từ bé đến lớn nhé'];
     }
   }
-  let section=Object.keys(groups)[0];
   const button=(label,fn)=>{
     const b=el('button','pi-btn',label);
     b.onclick=()=>{if(!st.solved){audio().playPop();fn(b)}};
@@ -68,24 +67,7 @@ window.piPractice = function({el,randInt:R,pick,shuffle,st,progress,saveProgress
   }
   function render(area,external) {
     const row=(cls='')=>{const r=el('div','pi-row '+cls);area.append(r);return r};
-    if(menu) {
-      setPrompt('Chọn bài con muốn chơi nhé!',['Con chọn bài muốn chơi nhé']);
-      const tabs=row('pi-tabs');
-      for(const name of Object.keys(groups)){
-        const tab=button(name,()=>{section=name;nextQuestion()});
-        tab.classList.toggle('selected',name===section);
-        tabs.append(tab);
-      }
-      const box=row('pi-group');
-      groups[section].forEach(t=>{
-        const item=button(t,()=>{topic=t;menu=false;view='map';nextQuestion()});
-        const n=firstOpen(progress['book:'+t]||{});
-        const current=progress['book:'+t]?.[n];
-        item.append(el('small','', 'Ch. '+n+' · '+(current?.round&&!current.step?'✅':(current?.step||0)+'/5')));
-        box.append(item);
-      });
-      return;
-    }
+    const title=window.subjects?.label(topic)||topic;
     const key='pi:'+topic, stageKey='level:'+topic;
     const limit=firstOpen(progress['book:'+topic]||{});
     const level=Math.min(progress[stageKey]||1,limit), advanced=level>=3;
@@ -93,11 +75,11 @@ window.piPractice = function({el,randInt:R,pick,shuffle,st,progress,saveProgress
     const book=progress['book:'+topic] ||= {};
     const chapter=book[level] ||= {step:0,round:0,seed:Math.floor(Math.random()*1e8)};
     const step=chapter.step;
-    const back=()=>{if(external){external.back();return}menu=true;view='play';nextQuestion()};
+    const back=()=>window.subjects.back();
     const open=n=>{if(n>firstOpen(book))return;progress[stageKey]=n;view='play';saveProgress();nextQuestion()};
     if(view==='done'){
       voyage.finish(area,level,3,chapter.gotKey,chapter.round>1,journeyId());
-      row('pi-task').textContent='🏆 '+topic+' · Hoàn thành chương '+level;
+      row('pi-task').textContent='🏆 '+title+' · Hoàn thành chương '+level;
       row('pi-prize').textContent=chapter.gotKey?'+3 ⭐   +1 🔑':'+3 ⭐';
       row().append(button('‹ Các bài',back),button('Chọn chương',()=>{view='map';nextQuestion()}),
         button(level<6?'Chương tiếp theo ›':'Chơi lại ↻',()=>open(Math.min(6,level+1))));
@@ -105,7 +87,7 @@ window.piPractice = function({el,randInt:R,pick,shuffle,st,progress,saveProgress
       return;
     }
     if(view==='map'){
-      row().append(button('‹ Các bài',back),el('strong','',topic));
+      row().append(button('‹ Các bài',back),el('strong','',title));
       const grid=row('pi-group lesson-chapters');
       levels.forEach((name,i)=>{
         const ch=book[i+1];
@@ -137,7 +119,7 @@ window.piPractice = function({el,randInt:R,pick,shuffle,st,progress,saveProgress
       return lo+(chapter.seed+step*stride+offset)%size;
     };
     const top=row('pi-chapter');
-    top.append(button('‹ Các bài',back),button('Chương '+level+' · '+levels[level-1],()=>{view='map';nextQuestion()}),el('strong','',topic+' · Bài '+(step+1)+'/5'));
+    top.append(button('‹ Các bài',back),button('Chương '+level+' · '+levels[level-1],()=>{view='map';nextQuestion()}),el('strong','',title+' · Bài '+(step+1)+'/5'));
     const task=row('pi-task'), body=row(), actions=row();
     function win(node,answer,parts) {
       if(st.solved)return;
@@ -167,7 +149,7 @@ window.piPractice = function({el,randInt:R,pick,shuffle,st,progress,saveProgress
     function prompt(title,answer) {
       task.textContent=title;
       const parts=teacher(topic,title,answer);
-      setPrompt(topic,parts,()=>audio().speakSequence(parts,{gap:70,rate:0.88}));
+      setPrompt(window.subjects?.label(topic)||topic,parts,()=>audio().speakSequence(parts,{gap:70,rate:0.88}));
     }
     function check(v,ans,b) {
       if(v===ans)win(b,ans);
@@ -176,58 +158,45 @@ window.piPractice = function({el,randInt:R,pick,shuffle,st,progress,saveProgress
     function choices(list,ans) {
       shuffle(list).forEach(v=>actions.append(button(String(v),b=>check(v,ans,b))));
     }
-    function ask(title,ans,force=false) {
+    function ask(title,ans) {
       prompt(title,ans);
-      const tracing=topic==='Tập tô';
-      if(!force){
-        const toggle=button('',()=>{writing=!writing;show()});
-        top.append(toggle);
-        show();
-        function show(){
-          toggle.textContent=writing?'👆 Chọn số':'✍️ Viết số';
-          actions.replaceChildren();
-          body.querySelectorAll('canvas').forEach(x=>x.remove());
-          answerArea();
-        }
-      }else answerArea();
-      function answerArea(){
-        if(!writing&&!force) {
-          choices([ans,...shuffle(Array.from({length:9},(_,i)=>ans+i-4).filter(v=>v>=0&&v<=100&&v!==ans)).slice(0,3)],ans);
-          return;
-        }
-        let value=null;
-        const submit=button('Kiểm tra',()=>{
-          if(value===null) {
-            const digits=pads.map(p=>p.read());
-            if(digits.includes(null)){
-              submit.textContent='Viết lại nhé';
-              audio().speakSequence(['Cô chưa nhận ra số này. Con viết lại nhé']);return;
-            }
-            value=digits.join('');
-            submit.textContent='Con viết '+value+' ✓';
-            const spoken=Number(value)<=100 && String(Number(value))===value ? [value] : [...value];
-            audio().speakSequence(['Con viết số',...spoken,'Con kiểm tra xem cô đọc đúng chưa nhé'],{gap:80});
-          } else if(value===String(ans))win(submit,ans);
-          else {
-            wrong(submit);
-            progress.errors ||= {};
-            const k=ans+'→'+value;
-            progress.errors[k]=(progress.errors[k]||0)+1;saveProgress();
-            pads.forEach(p=>p.clear());submit.textContent='Thử lại nhé';
-          }
-        });
-        const pads=[...String(ans)].map(d=>piInk.pad(tracing?+d:null,()=>{value=null;submit.textContent='Kiểm tra'}));
-        submit.classList.add("primary");
-        pads.forEach((p,i)=>{
-          p.canvas.setAttribute('aria-label','Ô viết số '+(i+1));
-          body.append(p.canvas);
-        });
-        actions.append(button('Xóa',()=>pads.forEach(p=>p.clear())));
-        if(pads.length>1)actions.append(button('Xóa ô cuối',()=>pads[pads.length-1].clear()));
-        if(tracing)actions.append(button('Xem nét',()=>pads.forEach(p=>p.demo())));
-        actions.append(submit);
-        if(topic==='Nghe và viết')actions.append(button('Gợi ý',()=>task.textContent='Số '+ans));
+      if(!groups['✍️ Viết số'].includes(topic)){
+        const nearby=Array.from({length:9},(_,i)=>ans+i-4).filter(v=>v>=0&&v<=100&&v!==ans);
+        return choices([ans,...shuffle(nearby).slice(0,3)],ans);
       }
+      const tracing=topic==='Tập tô';
+      let value=null;
+      const submit=button('Kiểm tra',()=>{
+        if(value===null) {
+          const digits=pads.map(p=>p.read());
+          if(digits.includes(null)){
+            submit.textContent='Viết lại nhé';
+            audio().speakSequence(['Cô chưa nhận ra số này. Con viết lại nhé']);return;
+          }
+          value=digits.join('');
+          submit.textContent='Con viết '+value+' ✓';
+          const spoken=Number(value)<=100 && String(Number(value))===value ? [value] : [...value];
+          audio().speakSequence(['Con viết số',...spoken,'Con kiểm tra xem cô đọc đúng chưa nhé'],{gap:80});
+        } else if(value===String(ans))win(submit,ans);
+        else {
+          wrong(submit);
+          progress.errors ||= {};
+          const k=ans+'→'+value;
+          progress.errors[k]=(progress.errors[k]||0)+1;saveProgress();
+          pads.forEach(p=>p.clear());submit.textContent='Thử lại nhé';
+        }
+      });
+      const pads=[...String(ans)].map(d=>piInk.pad(tracing?+d:null,()=>{value=null;submit.textContent='Kiểm tra'}));
+      submit.classList.add("primary");
+      pads.forEach((p,i)=>{
+        p.canvas.setAttribute('aria-label','Ô viết số '+(i+1));
+        body.append(p.canvas);
+      });
+      actions.append(button('Xóa',()=>pads.forEach(p=>p.clear())));
+      if(pads.length>1)actions.append(button('Xóa ô cuối',()=>pads[pads.length-1].clear()));
+      if(tracing)actions.append(button('Xem nét',()=>pads.forEach(p=>p.demo())));
+      actions.append(submit);
+      if(topic==='Nghe và viết')actions.append(button('Gợi ý',()=>task.textContent='Số '+ans));
     }
     const a=cycle(2,[6,6,7,8,9,10][level-1]), b=cycle(1,Math.min(8,level+4),3), c=R(1,Math.min(3,level+1)), sum=a+b;
     const max=[9,10,20,30,50,100][level-1];
@@ -236,9 +205,9 @@ window.piPractice = function({el,randInt:R,pick,shuffle,st,progress,saveProgress
     const first=pool.splice(cycle(0,pool.length-1),1)[0];
     const fruit=[first,...shuffle(pool).slice(0,3)];
     switch(topic) {
-      case 'Tập tô':return ask('Tô số '+digit,digit,true);
-      case 'Nhìn và viết':return ask('Viết số '+digit,digit,true);
-      case 'Nghe và viết':return ask('🔊 Nghe rồi viết số',digit,true);
+      case 'Tập tô':return ask('Tô số '+digit,digit);
+      case 'Nhìn và viết':return ask('Viết số '+digit,digit);
+      case 'Nghe và viết':return ask('🔊 Nghe rồi viết số',digit);
       case 'Tính và viết':return pick([true,false])?ask(a+' + '+b+' = ?',sum):ask(sum+' − '+b+' = ?',a);
       case 'Điền số':return ask([n-1,'?',n+1].join('   ·   '),n);
       case 'Đếm ngược':{
@@ -410,5 +379,5 @@ window.piPractice = function({el,randInt:R,pick,shuffle,st,progress,saveProgress
       }
     }
   }
-  return {icon:'✍️',label:'Viết & khám phá',render,home:(name)=>{menu=!name;view='map';if(name)topic=name},topic:()=>topic};
+  return {icon:'✍️',label:'Viết số',groups,render,home:(name)=>{view='map';topic=name},topic:()=>topic};
 };

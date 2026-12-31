@@ -80,8 +80,7 @@ for(const l of LESSONS_DATA.lessons){
 return result;
 }),[]);
 await click('[data-tab=math]');
-await p.evaluate(()=>mathLab.selectMode('practice'));
-await click('#mtArea .pi-group button');
+await click('[data-activity="Tập tô"]');
 assert.equal(await count('#mtArea .pi-group button'),6);
 assert.equal(await count('#mtArea .pi-group button:enabled'),1);
 for(const m of await p.evaluate(()=>Object.keys(mathLab.MODES).filter(k=>!['practice','blocks'].includes(k)))){

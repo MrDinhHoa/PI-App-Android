@@ -223,3 +223,6 @@ Xem đồng hồ, Đồng hồ và Xem giờ dùng chung clockQuestion, clockWor
 
 ## v34 — Nghe và chỉnh giờ, minh họa nội dung
 Thẻ bài dùng js/lesson-art.js và tài nguyên pi26. Thế giới trong js/voyage.js chỉ dùng ở bản đồ chương và khi nhận thưởng. Bài clockSet có sáu chương, năm câu mỗi chương, dùng chung clockTarget và clockGame với câu 2, 4 trong Làm toán > Đồng hồ. Kim chỉnh theo nấc 5 phút và góc kim giờ phụ thuộc cả phút. Giọng Việt đọc trọn câu, khi thiếu có bản thu số và "giờ" lưu ngoại tuyến. Đã kiểm tra Chrome bằng docs/clock34.test.cjs, home33, chapters29, chapter25 và audio30, chưa nghe trực tiếp trên máy Pi.
+
+## v35 — Danh mục theo môn và âm đánh vần
+Thanh chính gồm Trang chủ, Tiếng Việt, Toán và Trò chơi. js/subjects.js gom các hoạt động theo chủ đề. Trang chủ dùng chung dữ liệu bài học với danh mục. Giữ tên gốc của topic để tra cứu tiến độ cũ. Toán có 56 mục, bốn bài Viết số dùng piInk, các bài chọn số không mở canvas. Đánh vần đọc riêng từng âm và làm nổi từng phần sau khi trả lời đúng. Khi thiếu giọng Việt, bản mặc định thử được 49 tiếng có đủ bản thu, 122 tệp kiểm tra ngoại tuyến. Đã chạy các bài kiểm tra tabs35, speech35, voice24, chapters29, chapter25, clock34, home33 và audio30 trên Chrome. Chưa nghe trực tiếp trên thiết bị Android của Pi.

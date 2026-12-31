@@ -24,16 +24,14 @@ await p.evaluate(()=>{
 window.spoken=[];
 kidsAudio.speakSequence=async parts=>{window.spoken.push(parts);return true};
 document.querySelector('[data-tab=math]').click();
-mathLab.selectMode('practice');
-document.querySelectorAll('.pi-tabs button')[1].click();
-document.querySelector('.pi-group button').click();
-document.querySelector('.pi-group button').click();
+document.querySelector('[data-activity="Điền số"]').click();
+document.querySelector('#mtArea .lesson-chapters button').click();
 });
 const wallet=()=>p.evaluate(()=>[window.wallet.stars,window.wallet.keys]);
 const before=await wallet();
 const task=p.locator('.pi-task');
 const seen=new Set();
-await p.locator('.pi-chapter button').last().click();
+assert.equal(await p.locator('#mtArea canvas').count(),0);
 for(let i=0;i<5;i++){
  const text=await task.textContent();seen.add(text);
  const answer=Number(text.split('·')[0])+1;
@@ -103,7 +101,7 @@ const audit=await p.evaluate(async()=>{
  for(const url of urls){
    try{await ac.decodeAudioData(await (await fetch(url)).arrayBuffer())}catch{bad.push(url)}
  }
- const cached=await (await caches.open('behocvui-v34')).keys();
+ const cached=await (await caches.open('behocvui-v35')).keys();
  const island=cached.find(req=>req.url.endsWith('/icons/islands.png'));
  if(!island)throw Error('Missing cached island atlas');
  const atlas=new Image();atlas.src=island.url;await atlas.decode();

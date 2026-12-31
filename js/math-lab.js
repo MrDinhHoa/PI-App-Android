@@ -55,7 +55,6 @@
   // ==================== DOM & STATE ====================
   const logAnswer = ok => window.parentLog && window.parentLog.answer(`Làm toán: ${MODES[st.mode].topic?.() || MODES[st.mode].label}`, ok, '');
   const section = $('sec-math');
-  const modesEl = $('mtModes');
   const areaEl = $('mtArea');
   const bannerEl = $('mtBanner');
   const st = { mode: null, token: 0, solved: false, mistakes: 0, prompt: null, play: null };
@@ -99,7 +98,6 @@
       progress[st.mode] = (progress[st.mode] || 0) + 1;
       saveProgress();
 
-      renderModes();
     }
     const praise = pick(L.praises);
     bannerEl.textContent = `🎉 ${praise}`;
@@ -146,7 +144,6 @@
 
   // ==================== 6 DẠNG BÀI ====================
   const MODES = {
-    blocks: {icon:'🧱',label:'Khối số'},
     practice: window.piPractice({el,randInt,pick,shuffle,st,progress,saveProgress,correct:complete,wrong,setPrompt,nextQuestion,vnNum,clockSvg,audio}),
     // 1. Cộng trừ bằng hình: chạm để đếm, phép trừ gạch bớt hình
     calc: {
@@ -455,30 +452,11 @@
   }
 
   // ==================== ĐIỀU KHIỂN ====================
-  function renderModes() {
-    modesEl.innerHTML = '';
-    Object.entries(MODES).forEach(([key, m]) => {
-      const b = el('button', `mt-mode${key === st.mode ? ' active' : ''}`);
-      b.append(el('span', 'mt-mode-icon', m.icon), el('span', 'mt-mode-label', m.label));
-
-      b.addEventListener('click', () => {
-        audio().playPop();
-        selectMode(key);
-      });
-      modesEl.appendChild(b);
-    });
-  }
-
-
-  function selectMode(key) {
-    if(key==='blocks'){
-      window.goToTab('lessons');
-      window.lessons.chooseChapter(window.lessons.lessonById('blocks'));
-      return;
-    }
-    MODES.practice.home(key==='practice'?null:MODES[key].label);
+  function selectMode(key,topic) {
+    if(key==='practice'&&!topic)return window.subjects.open('math');
+    if(!sectionActive())window.showPanel('math','math');
+    MODES.practice.home(key==='practice'?topic:MODES[key].label);
     st.mode = key;
-    renderModes();
     nextQuestion();
   }
 
@@ -492,7 +470,6 @@
     st.onAnswer=null;
     const mode=MODES[st.mode];
     MODES.practice.render(areaEl,st.mode==='practice'?null:{
-      back:()=>selectMode('practice'),
       render:(area,level,step)=>{st.chapter=level;st.clockStep=step;mode.render(area)}
     });
   }
@@ -502,15 +479,7 @@
     playPrompt();
   });
 
-  function enter() {
-    if (!st.mode) {
-      st.mode = 'practice';
-      renderModes();
-      nextQuestion();
-      return;
-    }
-    playPrompt();
-  }
+  function enter(){window.subjects.open('math')}
 
   window.mathLab = { enter, selectMode, st, MODES, vnNum, progress, clockSvg, clockWords, clockQuestion, clockTarget };
 })();

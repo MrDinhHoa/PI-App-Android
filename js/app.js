@@ -49,42 +49,32 @@ document.addEventListener('DOMContentLoaded', () => {
   window.spawnConfetti = () => spawnConfetti();
 
   // ==================== TAB NAVIGATION ====================
-  tabBtns.forEach(btn => {
-    btn.addEventListener('click', () => {
-      window.kidsAudio.playPop();
-      tabBtns.forEach(b => b.classList.remove('active'));
-      sections.forEach(s => s.classList.remove('active'));
-
-      btn.classList.add('active');
-      const targetId = `sec-${btn.dataset.tab}`;
-      const targetSection = document.getElementById(targetId);
-      if (targetSection) {
-        targetSection.classList.add('active');
-      }
-
-      // Leaving the game tab pauses a running game
-      if (btn.dataset.tab !== 'games' && window.minigame) window.minigame.pause();
-
-      if (btn.dataset.tab === 'lessons') {
-        window.lessons.enter();
-      } else if (btn.dataset.tab === 'games') {
-        window.minigame.enter();
-      } else if (btn.dataset.tab === 'alphabet') {
-        window.abcLab.enter();
-      } else if (btn.dataset.tab === 'blend') {
-        window.blendLab.enter();
-      } else if (btn.dataset.tab === 'spelling') {
-        window.spellLab.enter();
-      } else if (btn.dataset.tab === 'math') {
-        window.mathLab.enter();
-      }
-    });
-  });
-
-  window.goToTab = name => {
-    const btn = document.querySelector(`.tab-btn[data-tab="${name}"]`);
-    if (btn) btn.click();
-  };
+  function showPanel(panel,tab){
+    window.kidsAudio.stopAll();
+    if(!document.getElementById('sec-'+panel))return;
+    if(panel!=='games')window.minigame?.pause();
+    for(const [id,lab] of Object.entries({spelling:window.spellLab,alphabet:window.abcLab,math:window.mathLab,blend:window.blendLab})){
+      if(panel!==id&&lab&&document.getElementById('sec-'+id).classList.contains('active'))lab.st.token++;
+    }
+    tabBtns.forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
+    sections.forEach(s=>s.classList.toggle('active',s.id==='sec-'+panel));
+  }
+  window.showPanel=showPanel;
+  function navigate(tab){
+    if(tab==='tv'||tab==='math')return window.subjects.open(tab);
+    if(tab==='lessons'){
+      showPanel('lessons',tab);
+      window.lessons.enter(true);
+    }else if(tab==='games'){
+      showPanel(tab,tab);
+      window.minigame.enter();
+    }
+  }
+  tabBtns.forEach(btn=>btn.addEventListener('click',()=>{
+    window.kidsAudio.playPop();
+    navigate(btn.dataset.tab);
+  }));
+  window.goToTab=navigate;
 
   // ==================== CONFETTI EFFECT ====================
   const canvas = document.getElementById('confettiCanvas');

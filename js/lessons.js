@@ -506,6 +506,9 @@
       const list = trackLessons(track.key);
       const label = el('div', 'ls-track-label');
       label.append(el('span', 'ls-track-icon', track.icon), el('span', '', track.label));
+      const all=el('button','show-subject','Xem tất cả');
+      all.onclick=()=>window.goToTab(track.key==='tv'?'tv':'math');
+      label.append(all);
       const starSum = list.reduce((sum,l)=>sum+marks(l.id).reduce((n,s)=>n+s,0),0);
       label.appendChild(el('span', 'ls-track-stars', `⭐ ${starSum}/${list.length * 18}`));
       const doneCount = list.filter(l => progress[l.id]).length;
@@ -602,6 +605,7 @@
     audio().stopAll();
     showPlayer(false);
     renderMap();
+    if(window.subjects?.inLesson())window.subjects.back();
   }
 
   async function playPrompt() {
@@ -746,6 +750,7 @@
       : el('button', 'action-btn big play', '🎈 Chơi Bắn Bóng');
     btnPlay.addEventListener('click', () => {
       audio().playPop();
+      window.subjects.reset();
       exitLesson();
       if (next) next.run();
       else window.goToTab('games');
@@ -1568,7 +1573,8 @@
   };
 
   // ==================== ENTRY ====================
-  function enter() {
+  function enter(home=false) {
+    if(home){window.subjects?.reset();if(!playerEl.classList.contains("is-hidden"))exitLesson()}
     if (!playerEl.classList.contains('is-hidden')) {
       if (player.pendingPrompt) playPrompt();
       return;
