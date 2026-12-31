@@ -104,14 +104,15 @@
   const st = { mode: null, token: 0, solved: false, mistakes: 0, prompt: null, lastWord: null };
   const sectionActive = () => section.classList.contains('active');
 
+  // Mỗi lượt học dùng trọn kho tiếng, kể cả khi máy không có giọng Việt.
+  let deck=[];
   function nextWord() {
-    const a=audio();
-    const voice=a.teacher||a.getViVoice();
-    const native=voice&&(voice.localService||navigator.onLine);
-    const available=BANK.filter(w=>w!==st.lastWord&&
-      (native||P.spellParts(w.text).every(unit=>a.resolveClipUrl(unit))));
-    // The index may still be loading on the first tap.
-    st.lastWord=available.length?pick(available):BANK[0];
+    if(!deck.length){
+      deck=shuffle(BANK);
+      const last=deck.length-1;
+      if(deck[last]===st.lastWord)[deck[0],deck[last]]=[deck[last],deck[0]];
+    }
+    st.lastWord=deck.pop();
     return st.lastWord;
   }
 
@@ -122,23 +123,17 @@
     st.prompt=voice;
     st.recordedWords=recordedWords;
     bannerEl.textContent=text;
-    if(sectionActive())playPrompt();
+    if(sectionActive())playPrompt(true);
   }
-  function playPrompt() {
+  function playPrompt(first=false) {
     if(!st.prompt||!sectionActive()||st.solved)return;
-    if(st.mode==='listen')return readUnits(st.prompt);
-    return audio().speakSequence(st.prompt,{rate:.83,vietnameseOnly:true,recordedWords:st.recordedWords});
+    if(st.mode==='listen')return readUnits(first?['Con nghe cô đánh vần nhé!',...st.prompt]:st.prompt);
+    return audio().speakSequence(st.prompt,{rate:.83,preferRecorded:true,vietnameseOnly:true,recordedWords:st.recordedWords});
   }
   function question(w,kind) {
-    const prompt={
-      onset:'Tiếng “'+w.text+'” bắt đầu bằng âm gì?',
-      rhyme:'Tiếng “'+w.text+'” có vần gì?',
-      tone:'Tiếng “'+w.text+'” có dấu gì?',
-      letters:'Con xếp các chữ thành tiếng “'+w.text+'” nhé!'
-    }[kind];
-    const recorded=kind==='tone'?['Đây là tiếng',w.text,'có dấu gì?']:
-      kind==='rhyme'?['Con chọn vần đúng để ghép thành tiếng',w.text]:
-      ['Con ghép tiếng',w.text];
+    const end={onset:'bắt đầu bằng âm gì?',rhyme:'có vần gì?',tone:'có dấu gì?'}[kind];
+    const prompt=kind==='letters'?'Con xếp các chữ thành tiếng “'+w.text+'” nhé!':'Tiếng “'+w.text+'” '+end;
+    const recorded=kind==='letters'?['Con xếp chữ theo thứ tự nhé!',w.text]:['Tiếng',w.text,end];
     setPrompt(prompt,[prompt],recorded);
   }
   function choiceRow(items, make) {
@@ -178,7 +173,7 @@
     logAnswer(false);
     audio().playBoing();
     if (node) bounce(node, 'anim-shake');
-    audio().speakSequence(['Chưa đúng rồi, con thử lại cùng cô nhé!'],{vietnameseOnly:true});
+    audio().speakSequence(['Chưa đúng rồi, con thử lại cùng cô nhé!'],{preferRecorded:true,vietnameseOnly:true});
   }
   const finalParts=w=>P.spellParts(w.text);
 

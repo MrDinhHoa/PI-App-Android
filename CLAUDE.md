@@ -226,3 +226,8 @@ Thẻ bài dùng js/lesson-art.js và tài nguyên pi26. Thế giới trong js/v
 
 ## v35 — Danh mục theo môn và âm đánh vần
 Thanh chính gồm Trang chủ, Tiếng Việt, Toán và Trò chơi. js/subjects.js gom các hoạt động theo chủ đề. Trang chủ dùng chung dữ liệu bài học với danh mục. Giữ tên gốc của topic để tra cứu tiến độ cũ. Toán có 56 mục, bốn bài Viết số dùng piInk, các bài chọn số không mở canvas. Đánh vần đọc riêng từng âm và làm nổi từng phần sau khi trả lời đúng. Khi thiếu giọng Việt, bản mặc định thử được 49 tiếng có đủ bản thu, 122 tệp kiểm tra ngoại tuyến. Đã chạy các bài kiểm tra tabs35, speech35, voice24, chapters29, chapter25, clock34, home33 và audio30 trên Chrome. Chưa nghe trực tiếp trên thiết bị Android của Pi.
+
+## v36 — Đủ giọng cô cho Đánh vần ngoại tuyến
+Bốn dạng trong Tiếng Việt → Đánh vần dùng chung 71 tiếng, xáo trộn hết lượt trước khi lặp. Bổ sung 28 bản thu Aoede cho 22 tiếng, gồm các tiếng chưa thêm dấu và hai vần âu, ôm. Thêm 5 đoạn hướng dẫn và 5 cách đọc theo sách. Nút nghe lại đọc trực tiếp từng âm, cách nhau 430 ms. Giữ giọng cô cho lời hỏi với tùy chọn preferRecorded trong js/audio.js.
+
+sw.js dùng danh mục âm thanh cùng phiên bản, lưu sẵn các âm và câu hỏi, thử lại một lần trước khi chuyển sang bộ nhớ đệm mới. Khi thêm tiếng, chạy docs/speech35.test.cjs để soát cả tiếng gốc, tiếng có dấu, chữ cái và câu hỏi. Chrome ngoại tuyến phát được 71/71 chuỗi và kiểm tra 191 tệp, đã thử mất mạng khi tải một tệp, đổi cách đọc theo sách và bấm nghe lại. Các bài kiểm tra audio30, chapter25 và tabs35 cũng đạt. Chưa thử trên máy Android của Pi.

@@ -412,7 +412,7 @@ class KidsAudio {
     });
   }
 
-  async speakSequence(input,{gap=450,rate=.88,onStep,recordedWords,spelling=false,vietnameseOnly=false}={}){
+  async speakSequence(input,{gap=450,rate=.88,onStep,recordedWords,spelling=false,vietnameseOnly=false,preferRecorded=false}={}){
     const token=++this.seqToken;
     this.stopSpeech();
     const parts=input.map((p,index)=>({
@@ -426,7 +426,7 @@ class KidsAudio {
     if(this._indexReady)await this._indexReady;
     if(token!==this.seqToken)return false;
     if(synth&&!this.teacher)this.teacher=this.getViVoice();
-    const native=this.teacher&&!phonics;
+    const native=this.teacher&&!phonics&&!preferRecorded;
     let result='failed';
     if(native){
       result=await this.narrate(parts,this.teacher,rate,step);

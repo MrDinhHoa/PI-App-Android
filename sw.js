@@ -1,4 +1,4 @@
-const CACHE_NAME = 'behocvui-v35';
+const CACHE_NAME = 'behocvui-v36';
 
 const CORE_ASSETS = [
   './icons/islands.png',
@@ -70,7 +70,8 @@ const CORE_ASSETS = [
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    await cache.addAll(CORE_ASSETS);
+    // Cập nhật mã và cả hai danh mục âm thanh cùng phiên bản.
+    await cache.addAll(CORE_ASSETS.map(path => new Request(path, { cache: 'no-cache' })));
 
     const art = [
       "abacus.png",
@@ -263,22 +264,9 @@ self.addEventListener('install', (event) => {
       await Promise.allSettled(art.slice(i,i+10).map(file=>cache.add('./icons/pi26/'+file)));
     }
 
-    // Best-effort cache of custom phoneme recordings listed in audio/phonemes/index.json
-    try {
-      const res = await fetch('./audio/phonemes/index.json', { cache: 'no-cache' });
-      if (res.ok) {
-        const keys = await res.json();
-        if (Array.isArray(keys) && keys.length > 0) {
-          await Promise.allSettled(
-            keys
-              .filter((k) => typeof k === 'string' && k.trim())
-              .map((k) => cache.add(`./audio/phonemes/${k.trim()}.mp3`))
-          );
-        }
-      }
-    } catch (_) {
-      // Ignore if offline or index.json unavailable
-    }
+    // Đọc đúng danh mục đã lưu. Thử tải lại nếu mạng chập chờn.
+    const phonemeIndex = await cache.match('./audio/phonemes/index.json');
+    const phonemes = (await phonemeIndex.json()).map(id => './audio/phonemes/' + id + '.mp3');
 
     // Tải trước giọng cô cho các câu sinh ngẫu nhiên, kể cả số 0–100.
     const shared = new Set([
@@ -318,9 +306,21 @@ self.addEventListener('install', (event) => {
       "giờ", "đồng hồ chỉ mấy giờ"
     ]);
     const voiceIndex = await cache.match('./audio/voice/index.json');
-    const voices = Object.entries(await voiceIndex.json())
-      .filter(([text, id]) => !text.includes(' ') || /^\d+$/.test(text) || id.startsWith('pi24_') || id.startsWith('pi26_') || shared.has(text))
-      .map(([,id]) => './audio/voice/' + id + '.mp3');
+    const required = new Set(['có dấu gì', 'chưa đúng rồi, con thử lại cùng cô nhé']);
+    const files = Object.entries(await voiceIndex.json());
+    const voicePath = id => './audio/voice/' + id + '.mp3';
+    const isRequired = ([text,id]) => !text.includes(' ') || id.startsWith('pi36_') || required.has(text);
+    const speech = phonemes.concat(files.filter(isRequired).map(([,id]) => voicePath(id)));
+    // Không thay bản cũ khi gói phát âm còn thiếu. Mỗi lần thử lại chỉ tải các tệp lỗi.
+    for (let i=0; i<speech.length; i+=12) {
+      await Promise.all(speech.slice(i,i+12).map(async path => {
+        try { await cache.add(path); }
+        catch (_) { await cache.add(new Request(path, { cache: 'reload' })); }
+      }));
+    }
+    const voices = files.filter(entry => !isRequired(entry))
+      .filter(([text,id]) => id.startsWith('pi24_') || id.startsWith('pi26_') || shared.has(text))
+      .map(([,id]) => voicePath(id));
     for (let i=0; i<voices.length; i+=12) {
       await Promise.allSettled(voices.slice(i,i+12).map(path=>cache.add(path)));
     }
@@ -352,7 +352,7 @@ self.addEventListener('fetch', (event) => {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);
       // Lời cô ghép từ nhiều đoạn ngắn. Tránh chờ mạng giữa các đoạn.
-      if (url.pathname.includes('/icons/pi26/') || (url.pathname.includes('/audio/voice/') && url.pathname.endsWith('.mp3'))) {
+      if (url.pathname.includes('/icons/pi26/') || (url.pathname.includes('/audio/') && url.pathname.endsWith('.mp3'))) {
         const voice = await cache.match(req);
         if (voice) return voice;
       }
