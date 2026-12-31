@@ -1,4 +1,4 @@
-const CACHE_NAME = 'behocvui-v38';
+const CACHE_NAME = 'behocvui-v39';
 
 const CORE_ASSETS = [
   './icons/islands.png',
@@ -54,6 +54,8 @@ const CORE_ASSETS = [
   './js/minigame.js',
   './js/minigame-more.js',
   './js/minigame-extra.js',
+  './js/math-games.js',
+  './css/math-games.css',
   './js/daily.js',
   './js/pi-ink.js',
   './js/pi-practice.js',
@@ -311,6 +313,12 @@ self.addEventListener('install', (event) => {
     const voiceIndex = await cache.match('./audio/voice/index.json');
     // Từ minh họa và hướng dẫn trong Chữ cái, Ghép vần và Đánh vần.
     const required = new Set([
+      'số mấy', 'bằng mấy', 'chưa đúng rồi, con tính lại cùng cô nhé',
+      'con được', 'kỷ lục mới! con giỏi quá', 'đúng rồi',
+      'chào con! con chọn bài học cùng cô nhé',
+      'khu trò chơi', 'khu trò chơi! con chọn một trò để chơi nhé',
+      'khu trò chơi! con học xong một bài để nhận chìa khóa nhé',
+      'con chưa có chìa khóa. con học xong một bài để nhận chìa khóa nhé',
       // Tập đọc, gồm câu hỏi, câu truyện, lời phản hồi và từ minh họa.
       "ai dạy bé bơi", "ai trồng rau trong vườn", "ba con",
       "be be", "bà bế em bé", "bài bốn. đọc từ. con chạm vào chữ để nghe cô đánh vần nhé",

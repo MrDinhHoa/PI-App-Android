@@ -446,7 +446,7 @@
       `${unit}!`,
       isRecord ? 'Kỷ lục mới! Con giỏi quá!' : 'Con giỏi quá!',
       ...(autoReturn ? [] : ['Mắt con cần nghỉ một chút. Con học bài tiếp để nhận chìa khóa nhé!'])
-    ], { gap: 220, rate: 0.9 });
+    ], { gap: 220, rate: 0.9, preferRecorded: autoReturn });
   }
 
   // ==================== LẬT THẺ TRÍ NHỚ ====================

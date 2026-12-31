@@ -1,0 +1,241 @@
+/* Các sân chơi toán. Kích thước tính theo phần màn hình còn lại dưới thanh trò chơi. */
+#mgLobby .mg-cards button.mg-card.mx-rally { --sky:#ffe2b7;--land:#ffa775 }
+#mgLobby .mg-cards button.mg-card.mx-goal { --sky:#a8f5d3;--land:#5ad9b5 }
+#mgLobby .mg-cards button.mg-card.mx-gelato { --sky:#ffd4eb;--land:#ff9ed1 }
+.mx-card .mg-card-icon img { height:1.1em;display:block;filter:drop-shadow(0 5px 3px #2b326526) }
+.mx-card { position:relative }
+.mx-card::before {
+  content:'Mới';position:absolute;inset:8px auto auto 8px;padding:4px 8px;border-radius:12px;
+  font-size:13px;background:#6853d6;color:#fff;box-shadow:0 2px #4735a4;z-index:1;
+}
+.math-games { color:#263866;font-weight:900 }
+.mx-title { font-size:clamp(18px,2.3vw,28px) }
+.mx-stage {
+  position:relative;isolation:isolate;overflow:hidden;container-type:size;flex:1;min-height:0;
+  border-radius:28px;border:3px solid white;box-shadow:0 5px 15px #435a9224;
+  background:linear-gradient(#67d9ff,#dbfaff 45%);user-select:none;
+}
+.mx-stage img { pointer-events:none }
+.mx-stage button {
+  touch-action:manipulation;cursor:pointer;font-family:inherit;font-weight:900;
+  line-height:1;color:inherit;transition:transform .14s;
+}
+.mx-stage button:active:not(:disabled) { transform:translateY(4px) }
+.mx-stage button:focus-visible { outline:5px solid #6233fe;outline-offset:4px }
+.mx-formula,.mx-choices { display:flex;align-items:center;justify-content:center;gap:1.3cqw }
+.mx-formula { font-size:clamp(25px,min(5cqw,12cqh),62px);line-height:1.12;gap:.22em;white-space:nowrap }
+.mx-blank {
+  display:grid;place-items:center;background:#fff3bd;color:#af4b0d;border:3px dashed #f89a3e;
+  border-radius:.38em;min-width:1.45em;padding:0 .08em;height:1.36em;
+}
+.mx-right .mx-blank { color:#03634c;background:#d2ffdb;border:3px solid #22b786 }
+.mx-hint,.mx-lap {
+  font-size:clamp(15px,min(2.1cqw,5.5cqh),28px);text-align:center;line-height:1.15;
+}
+.mx-choice {
+  min-width:clamp(70px,10cqw,138px);height:clamp(64px,18cqh,110px);font-size:clamp(30px,min(5cqw,12cqh),58px);
+  background:linear-gradient(#fff,#f0ecff);border:3px solid white;border-radius:clamp(18px,5cqh,28px);
+  box-shadow:0 5px #b8b5ec,0 9px 10px #291a602e;
+}
+.mx-choice.hit { color:#004f37;background:#94f8c6;box-shadow:0 5px #19976e }
+.mx-choice.missed { background:#ffc8ca;box-shadow:0 5px #ea727b;animation:mx-wiggle .35s }
+@keyframes mx-wiggle { 25%,75% { transform:rotate(-6deg) } 50% { transform:rotate(6deg) } }
+
+/* Đường đua hai làn, xe của bé đứng yên cho đến khi chọn đúng. */
+.mx-circuit { position:absolute;inset:0 0 max(29%,84px);background:linear-gradient(#76d4ff,#ebfbff 39%,#82cc57 39%) }
+.mx-hills { width:100%;height:41%;position:absolute;inset:0 }
+.mx-land { position:absolute;bottom:60%;height:23% }
+.mx-land-0 { left:2%;bottom:78%;height:27% }
+.mx-land-1 { right:17%;bottom:72%;height:32% }
+.mx-land-2 { right:5%;bottom:73%;height:31% }
+.mx-land-3 { left:1% }
+.mx-land-4 { left:19%;height:29% }
+.mx-land-5 { right:23% }
+.mx-rally[data-sky="1"] .mx-circuit { background:linear-gradient(#ffc19c,#ffdda1 40%,#9fd25b 40%) }
+.mx-rally[data-sky="1"] .mx-hills { filter:hue-rotate(-28deg) }
+.mx-rally[data-sky="2"] .mx-circuit { background:linear-gradient(#7e85dc,#fac1fd 39%,#47c5b2 39%) }
+.mx-rally[data-sky="2"] .mx-hills { filter:hue-rotate(48deg) }
+.mx-circuit .mx-hint,.mx-lap {
+  position:absolute;top:4%;border:2px solid #fff;border-radius:2em;padding:.28em .85em;
+  background:#fffffff2;box-shadow:0 4px 0 #204d7640;
+}
+.mx-circuit .mx-hint { left:50%;transform:translateX(-50%) }
+.mx-lap { left:3%;color:white;background:#5a49bf }
+.mx-road {
+  position:absolute;inset:40% 0 4%;background:linear-gradient(#485477,#65729a);
+  box-shadow:0 4px #3e5674,0 -4px #475c7a;
+}
+.mx-road::before,.mx-road::after {
+  content:'';position:absolute;left:0;width:100%;height:5%;
+  background:repeating-linear-gradient(105deg,#fff9ed 0 3cqw,#ff524c 3cqw 6cqw);
+}
+.mx-road::after { bottom:0 }
+.mx-road::before { top:0 }
+.mx-line { position:absolute;inset:49% 0 48%;background:repeating-linear-gradient(90deg,#edf6ff 0 4cqw,transparent 4cqw 7cqw) }
+.mx-flag {
+  position:absolute;inset:5% 7.5% 5% auto;width:4cqw;
+  background:repeating-conic-gradient(white 0 25%,#263453 25% 50%) 0 0/2cqw 2cqw;
+  color:#29335b;font-size:0;
+}
+.mx-flag::after {
+  content:'🏁';position:absolute;bottom:100%;left:0;font-size:min(6cqw,11cqh);line-height:1.15;
+}
+.mx-kart {
+  position:absolute;transform:translateX(-50%);height:50%;aspect-ratio:1.8;max-width:18cqw;
+  transition:left .86s cubic-bezier(.2,.7,.28,1);bottom:4%;
+}
+.mx-kart svg { position:absolute;bottom:0;left:0;width:100%;overflow:visible }
+.mx-driver { width:35%;position:absolute;bottom:40%;left:25% }
+.mx-red { --paint:#ff383f;--dark:#b31f41 }
+.mx-blue { bottom:54%;--paint:#48c9fb;--dark:#175fd1;transition:left .28s linear }
+.mx-start .mx-kart { transition:none }
+.mx-moving .mx-red .mx-wheel { transform-box:fill-box;transform-origin:center;animation:mx-spin .26s linear 3 }
+@keyframes mx-spin { to {transform:rotate(360deg)} }
+.mx-moving .mx-red::before {
+  content:'';position:absolute;bottom:20%;left:-42%;width:55%;height:17%;border-radius:100%;
+  background:linear-gradient(90deg,transparent,#ff6830,#ffff9e);animation:mx-burst .85s both;
+}
+@keyframes mx-burst { 0%,100%{opacity:0;transform:scaleX(0)} 25%,65%{opacity:1;transform:scaleX(1)} }
+.mx-console {
+  position:absolute;inset:auto 0 0;display:flex;align-items:center;justify-content:center;gap:5cqw;
+  height:max(29%,84px);padding-bottom:4px;background:linear-gradient(135deg,#f8fbff,#e8e3ff);
+}
+.mx-console .mx-formula { font-size:clamp(26px,min(4.4cqw,11cqh),58px) }
+.mx-finish .mx-hint { background:#ffe376 }
+
+/* Sân bóng */
+.mx-goal { background:linear-gradient(#61d2ff,#e2f9fc 55%) }
+.mx-sky { position:absolute;inset:3% 0 auto;display:flex;justify-content:center;z-index:2 }
+.mx-sky .mx-formula {
+  background:#233563;color:white;box-shadow:0 5px #23396345;border:3px solid white;border-radius:.6em;
+  padding:.1em .65em;font-size:clamp(25px,min(4.4cqw,10.5cqh),60px);
+}
+.mx-crowd {
+  position:absolute;inset:16% -6% 39%;border-radius:0 0 50% 50%;transform:rotate(180deg);
+  background:radial-gradient(circle,#ffca52 0 22%,transparent 24%) 0 0/39px 31px,
+    radial-gradient(circle,#ff827c 0 21%,transparent 23%) 17px 16px/39px 31px,
+    radial-gradient(circle,#c5b5ff 0 32%,transparent 34%) 7px 8px/40px 30px,#677ebb;
+  border:10px solid #fafbff;
+}
+.mx-pitch { position:absolute;inset:55% 0 0;background:repeating-linear-gradient(105deg,#49c789 0 11cqw,#4dd395 11cqw 22cqw) }
+.mx-pitch::before { content:'';position:absolute;inset:4% 14% 22%;border:4px solid #fff9;transform:perspective(45cqw) rotateX(48deg) }
+.mx-net {
+  position:absolute;inset:26% 19% 26%;border:clamp(6px,1cqw,14px) solid white;border-bottom:0;
+  border-radius:1.8cqw 1.8cqw 0 0;box-shadow:0 -4px #e1efff,0 5px 0 #16507240;
+  background:repeating-linear-gradient(90deg,#fff8 0 2px,transparent 2px 26px),
+    repeating-linear-gradient(#fff8 0 2px,transparent 2px 26px),#214a77ca;
+}
+.mx-net .mx-choices { position:absolute;inset:7% 0 auto;gap:0;justify-content:space-around;z-index:1 }
+.mx-net .mx-choice { color:#29305e;background:#ffe577;box-shadow:0 5px #f09440;border-radius:50%;min-width:0;width:clamp(64px,17cqh,116px);height:auto;aspect-ratio:1 }
+.mx-net .mx-choice.hit { background:#79f7b6;box-shadow:0 5px #23ad86 }
+.mx-net .mx-choice.missed { background:#ff9983 }
+.mx-keeper {
+  position:absolute;left:50%;bottom:-6%;transform:translateX(-50%);height:22cqh;
+  transition:transform .42s ease-out;pointer-events:none;
+}
+.mx-keeper img { display:block;height:78%;position:relative;z-index:1 }
+.mx-keeper b { position:absolute;inset:62% 24% 0;border-radius:38%;color:white;background:#f2553e;text-align:center;font-size:5cqh }
+.mx-keeper b::before,.mx-keeper b::after { content:'';position:absolute;top:4%;left:-47%;width:55%;height:79%;border-radius:55%;background:#ffda55;border:2px solid white }
+.mx-keeper b::after { left:92% }
+.mx-ball { position:absolute;height:20cqh;bottom:3%;left:50%;transform:translateX(-50%);filter:drop-shadow(0 5px 3px #1342595c) }
+.mx-goal .mx-hint { position:absolute;left:2%;bottom:6%;padding:.4em .8em;background:#fff;border-radius:2em;max-width:36cqw }
+.mx-goal:is(.mx-right,.mx-wrong) .mx-keeper { transform:translate(calc(-50% + var(--dive)*20cqw),-16cqh) rotate(calc(var(--dive)*48deg)) }
+.mx-goal:is(.mx-right,.mx-wrong) .mx-ball { animation:mx-kick .58s ease-out forwards;z-index:3 }
+@keyframes mx-kick {
+  65% { bottom:57% }
+  to { left:calc(50% + var(--aim)*20cqw);bottom:50%;transform:translateX(-50%) rotate(510deg) scale(.55) }
+}
+.mx-wrong .mx-keeper,.mx-right .mx-keeper { z-index:2 }
+.mx-goal.mx-right .mx-hint { background:#ffec91 }
+
+/* Quầy kem. Số trên từng viên vẫn đọc được sau khi xếp lên ốc quế. */
+.mx-gelato.mx-stage {
+  background:repeating-linear-gradient(90deg,#ffedda 0 6cqw,#fff7e9 6cqw 12cqw);
+}
+.mx-awning {
+  position:absolute;inset:0 0 auto;height:13%;
+  background:repeating-linear-gradient(90deg,#ff758e 0 5cqw,#fff4f6 5cqw 10cqw);
+  box-shadow:0 6px 0 #f1c09f77;
+}
+.mx-awning::after {
+  content:'';position:absolute;inset:100% 0 auto;height:2.4cqw;
+  background:radial-gradient(ellipse 50% 98% at 50% 0,#f9668a 95%,transparent 100%) 0 0/10cqw 100%,
+    radial-gradient(ellipse 50% 98% at 50% 0,#fff1f3 95%,transparent 100%) 5cqw 0/10cqw 100%;
+}
+.mx-order { position:absolute;inset:16% auto 32% 4%;display:flex;align-items:center;gap:1.5cqw }
+.mx-customer { width:min(14cqw,29cqh);filter:drop-shadow(0 7px 0 #bf7a4524) }
+.mx-ticket {
+  padding:2.6cqh 2cqw;border-radius:2.8cqw;background:white;box-shadow:0 6px #efc594;
+  border:3px solid #ffb698;position:relative;min-width:30cqw;
+}
+.mx-ticket .mx-formula { margin-top:1.8cqh;font-size:clamp(23px,min(3.7cqw,10cqh),56px) }
+.mx-ticket .mx-hint { color:#af3367 }
+.mx-cone { position:absolute;left:74%;bottom:30%;width:13cqw;height:64%;transform:translateX(-50%) }
+.mx-wafer {
+  position:absolute;bottom:0;left:50%;transform:translateX(-50%);
+  height:35%;aspect-ratio:.76;clip-path:polygon(0 0,100% 0,51% 100%,48% 100%);
+  background:repeating-linear-gradient(38deg,#ffe6a795 0 3px,transparent 3px 11px),
+    repeating-linear-gradient(-38deg,#d27a355c 0 4px,transparent 4px 12px),
+    linear-gradient(90deg,#bc601d,#ffbd5a,#d87026);border-top:6px solid #e4872a;
+}
+.mx-stack { position:absolute;inset:auto 0 33%;display:flex;flex-direction:column-reverse;align-items:center }
+.mx-scoop[data-flavor="0"] { --ice:#ffa4c6;--shade:#da5082 }
+.mx-scoop[data-flavor="1"] { --ice:#b3f8de;--shade:#24b394 }
+.mx-scoop[data-flavor="2"] { --ice:#ffe184;--shade:#ee9735 }
+.mx-scoop[data-flavor="3"] { --ice:#c6c0ff;--shade:#9561d3 }
+.mx-scoop[data-flavor="4"] { --ice:#bdeeff;--shade:#4998e6 }
+.mx-gelato .mx-scoop {
+  background:radial-gradient(ellipse 13% 7% at 30% 17%,#ffffffb3 30%,transparent 90%),
+    radial-gradient(ellipse at 42% 16%,#ffffffb0,transparent 50%),
+    radial-gradient(ellipse at 48% 29%,var(--ice) 42%,var(--shade) 83%);
+  border-radius:50% 50% 38% 38% / 63% 63% 30% 30%;
+  color:#353059;box-shadow:inset 0 -4px #59336a20,0 6px #7e526933;
+  display:grid;place-items:center;text-shadow:0 2px 2px #fff8;line-height:1;
+}
+.mx-stack .mx-scoop { height:15cqh;aspect-ratio:1.28;font-size:7cqh;margin-top:-1cqh;animation:mx-drop .27s ease-out }
+@keyframes mx-drop { from {transform:translateY(-4cqh) scale(.7)} }
+.mx-undo {
+  position:absolute;right:5%;bottom:36%;font-size:38px;border-radius:50%;background:white;
+  width:64px;height:64px;border:2px solid #ffd5be;box-shadow:0 4px #efbd9f;
+}
+.mx-undo:disabled { opacity:.5;cursor:default }
+.mx-counter {
+  position:absolute;inset:auto 0 0;height:max(30%,82px);display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(#ffb990 0 8%,#ffdaac 8% 76%,#e58b71 77% 84%,#ff96ae 85%);border-top:4px solid #fff;
+}
+.mx-counter .mx-choices { gap:4cqw;padding-bottom:1.5cqh }
+.mx-counter .mx-choice { height:clamp(64px,21cqh,130px);min-width:0;width:clamp(78px,min(13cqw,26cqh),166px);border-width:2px }
+.mx-counter .mx-choice:disabled { opacity:.36;transform:scale(.84);cursor:default }
+.mx-wrong .mx-cone { animation:mx-wiggle .35s;transform-origin:center bottom }
+.mx-right .mx-cone { animation:mx-serve 1.2s both }
+@keyframes mx-serve {
+  20% { transform:translate(-50%,-5%) rotate(8deg) }
+  76%,100% { left:18%;transform:translate(-50%,8%) scale(.82) rotate(-10deg) }
+}
+.mx-right .mx-ticket { transition:transform .5s;transform:translateY(-6%) scale(.92) }
+@container (max-height: 320px) {
+  .mx-hint,.mx-lap { font-size:clamp(13px,2cqw,17px) }
+  .mx-circuit .mx-hint,.mx-lap { padding:.19em .7em }
+  .mx-sky { top:1% }
+  .mx-sky .mx-formula { padding:.03em .6em;font-size:clamp(21px,10cqh,32px) }
+  .mx-keeper { height:18cqh;bottom:-12% }
+  .mx-net { inset:25% 19% 22% }
+  .mx-ball { height:18cqh }
+  .mx-net .mx-choices { top:2% }
+  .mx-order { top:11%;bottom:38% }
+  .mx-cone { bottom:84px;height:calc(100% - 96px) }
+  .mx-stack .mx-scoop { height:12.5cqh }
+  .mx-undo { bottom:88px }
+  .mx-ticket { padding:1.2cqh 1.5cqw }
+  .mx-ticket .mx-formula { margin-top:1.2cqh }
+  .mx-awning { height:7% }
+}
+@media(max-height:490px) {
+  .game-container:has(.active .math-games:not(.is-hidden)) {padding:4px 12px}
+  .math-games .mg-topbar { margin-bottom:4px;gap:8px }
+  .math-games .mg-topbar button { height:48px;width:48px;font-size:24px }
+  .math-games .mg-score { font-size:20px }
+}
+@media(prefers-reduced-motion: reduce) {
+  .mx-stage *,.mx-stage *::before { animation-duration:.01ms!important;transition-duration:.01ms!important }
+}

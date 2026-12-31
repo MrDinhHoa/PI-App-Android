@@ -26,7 +26,7 @@ const shot=async name=>{await p.waitForTimeout(450);await p.screenshot({path:'..
 await shot('home');
 await go('games');
 await shot('games');
-assert.equal(await p.locator('.mg-card').count(),10);
+assert.equal(await p.locator('.mg-card').count(),13);
 await go('math');
 await shot('math');
 const entries=await p.locator('.subject-card').evaluateAll(nodes=>nodes.map(n=>n.dataset.activity));
@@ -58,8 +58,10 @@ assert.equal(await p.locator('.subject-card:visible').count(),4);
 await go('tv');
 await click('[data-activity=spell]');
 await click('#spReplay');
+await p.evaluate(()=>{window.spellPlayback=kidsAudio._cancelClip;window.spellToken=kidsAudio.seqToken});
 await go('games');
-assert.equal(await p.evaluate(()=>kidsAudio._cancelClip),null);
+// Âm Đánh vần phải dừng. Lúc kiểm tra, lời chào của Khu trò chơi có thể đã bắt đầu.
+assert.ok(await p.evaluate(()=>kidsAudio.seqToken>spellToken && (!spellPlayback||spellPlayback!==kidsAudio._cancelClip)));
 await p.setViewportSize({width:844,height:390});
 await shot('compact-games');
 await go('math');await shot('compact-math');
