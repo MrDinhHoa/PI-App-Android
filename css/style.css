@@ -2964,7 +2964,6 @@ body {
  position:relative;flex:1 0 300px;min-height:300px;width:98%;max-width:1400px;max-height:690px;
  display:block;padding:0;container-type:size;overflow:hidden;border-radius:32px;
  background:
- url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 500' preserveAspectRatio='none'%3E%3Cpath id='r' d='M110 360 C210 360 166 130 266 130 S322 360 422 360 S478 130 578 130 S634 360 734 360 S790 130 890 130' fill='none' stroke='%230497bd' stroke-width='18' stroke-linecap='round' opacity='.45'/%3E%3Cpath d='M110 360 C210 360 166 130 266 130 S322 360 422 360 S478 130 578 130 S634 360 734 360 S790 130 890 130' fill='none' stroke='white' stroke-width='7' stroke-dasharray='8 15' stroke-linecap='round'/%3E%3C/svg%3E") center/100% 100%,
  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='106'%3E%3Cpath d='M20 23q7 6 14 0q7 6 14 0M124 81q6 5 12 0q6 5 12 0' fill='none' stroke='white' opacity='.38' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='91' cy='46' r='3' fill='white' opacity='.5'/%3E%3C/svg%3E"),
  radial-gradient(ellipse at 25% 10%,#b2fbef,transparent 52%),linear-gradient(155deg,#54dbeb,#54c4f7 60%,#69ede3);
  box-shadow:inset 0 0 0 5px #ffffffa8,inset 0 0 40px #038bad40,0 5px 10px #16539418
@@ -3015,3 +3014,23 @@ body {
  .lesson-chapters .stage-name{white-space:normal;width:130%;padding:3px}
  .lesson-chapters button small{top:calc(81% + 3.6em);font-size:10px}
 }
+.sea-lanes{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;fill:none;stroke-linecap:round}
+.sea-lanes .lane{stroke:#067eae66;stroke-width:17}
+.sea-lanes .dashes{stroke:white;stroke-width:6;stroke-dasharray:6 14}
+.lesson-chapters button.pi-btn{z-index:1}
+.pi-boat{position:absolute;width:clamp(38px,min(6.4cqw,14cqh),92px);aspect-ratio:1;transform:translate(-50%,-50%);pointer-events:none;z-index:2}
+.pi-boat::before{content:"";position:absolute;inset:0;background:url(../icons/boat.png) center/contain no-repeat;filter:drop-shadow(0 5px 2px #00799566);animation:bobBoat 2s ease-in-out infinite}
+.pi-boat.sailing::before{animation-duration:.7s}
+.pi-boat::after{content:"";position:absolute;bottom:-6%;left:-9%;width:118%;height:16%;border-bottom:4px solid #fffd;border-radius:50%}
+@keyframes bobBoat{50%{transform:translateY(-6%) rotate(-5deg)}}
+.voyage-screen{position:fixed;inset:0;z-index:500;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(#ecfffe,#aeeaff);padding:1vh 1vw;gap:1vh}
+.voyage-title{font:900 clamp(19px,4vh,38px)/1.3 var(--font-family);color:#174069;text-align:center}
+.pi-group.lesson-chapters.voyage-map{flex:1 1 auto;min-height:0;width:100%;max-height:74vh}
+.voyage-map button.pi-btn{pointer-events:none}
+.voyage-skip{position:absolute;bottom:1vh;right:2vw;min-height:64px;border:none;border-radius:32px;background:#6340bb;color:white;padding:0 20px;font:800 clamp(14px,2vw,22px) var(--font-family)}
+.voyage-prize{display:flex;align-items:center;height:max(66px,13vh);font-size:clamp(28px,8vh,72px)}
+.voyage-token,.arrived::before{animation:winPop .6s both}
+.open-lock{position:absolute;top:15%;left:30%;font-size:3em;animation:freeLock 1.25s both}
+@keyframes freeLock{0%{transform:scale(.5)}40%{transform:scale(1.4)}100%{transform:translateY(-90%) scale(.9);opacity:0}}
+@keyframes winPop{0%{transform:scale(.4);opacity:0}60%{transform:scale(1.2)}100%{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.pi-boat::before,.voyage-token,.arrived::before{animation:none}.open-lock{display:none}}

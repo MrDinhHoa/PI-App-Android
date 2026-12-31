@@ -45,11 +45,24 @@ for(let i=0;i<5;i++){
  await p.waitForTimeout(710);
 }
 assert.equal(new Set(seen).size,5);
-await p.waitForTimeout(2300);
+await p.waitForSelector('.pi-boat.sailing');
+await p.waitForTimeout(910);
+await p.screenshot({path:'../boat32.png'});
+await p.waitForSelector('.voyage-map .arrived.current');
+assert.equal(await count('.voyage-token'),4);
+await p.waitForTimeout(750);
+await p.screenshot({path:'../reward32.png'});
+await click('.voyage-skip');
+for(const [level,replay] of [[6,false],[3,true]]){
+ await p.evaluate(([n,r])=>voyage.finish(document.body,n,2,false,r),[level,replay]);
+ assert.equal(await count('.open-lock'),0);
+ assert.equal(await count('.voyage-token'),2);
+ await click('.voyage-skip');
+}
 console.log(await p.evaluate(()=>[lessons.getProgress().blocks,wallet.keys,wallet.stars]));
 await p.evaluate(()=>lessons.chooseChapter(lessons.lessonById('blocks')));
 assert.equal(await count('.lesson-chapters button:enabled'),2);
-await p.screenshot({path:'../unlocked30.png'});
+await p.screenshot({path:'../map32.png'});
 await p.locator('.lesson-chapters button').nth(1).click();
 await click('.cube-actions button');
 assert.equal(await count('.cube-friend.removed'),1);

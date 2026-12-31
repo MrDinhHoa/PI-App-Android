@@ -213,3 +213,6 @@ Bài học và Làm toán hiện đủ 6 mốc nối nhau, giữ tiến độ v�
 
 ## v31 — Bản đồ hành trình
 Sáu đảo trên biển cho Bài học và Làm toán. Ảnh icons/islands.png gồm 3 cột × 2 hàng, lưu ngoại tuyến. Đã chạy chapters29 và chapter25.
+
+## v32 — Thuyền qua đảo
+js/voyage.js dùng đường SVG chung cho bản đồ và hoạt cảnh. Ví vẫn do từng bài quản lý. Đã kiểm tra ngoại tuyến, mở khóa, học lại và đảo cuối với chapters29, chapter25.

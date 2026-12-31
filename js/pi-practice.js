@@ -92,6 +92,7 @@ window.piPractice = function({el,randInt:R,pick,shuffle,st,progress,saveProgress
     const back=()=>{if(external){external.back();return}menu=true;view='play';nextQuestion()};
     const open=n=>{if(n>firstOpen(book))return;progress[stageKey]=n;view='play';saveProgress();nextQuestion()};
     if(view==='done'){
+      voyage.finish(area,level,3,chapter.gotKey,chapter.round>1);
       row('pi-task').textContent='🏆 '+topic+' · Hoàn thành chương '+level;
       row('pi-prize').textContent=chapter.gotKey?'+3 ⭐   +1 🔑':'+3 ⭐';
       row().append(button('‹ Các bài',back),button('Chọn chương',()=>{view='map';nextQuestion()}),
@@ -112,6 +113,7 @@ window.piPractice = function({el,randInt:R,pick,shuffle,st,progress,saveProgress
         b.append(el('small','',b.disabled?'Sau chương '+i:ch?.round&&!ch.step?'⭐ Đã xong':(ch?.step||0)+'/5 bài'));
         grid.append(b);
       });
+      voyage.chart(grid);
       setPrompt('Mỗi chương 5 bài · Quà hoàn thành 3 ⭐ và 1 🔑',['Con chọn bài muốn chơi nhé']);
       return;
     }

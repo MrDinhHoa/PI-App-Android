@@ -188,6 +188,7 @@
       grid.append(btn);
     });
     areaEl.append(grid);
+    voyage.chart(grid);
     setPrompt(scores.length===6?'Con đã hoàn thành cả 6 chương!':'Hoàn thành 5 bài để mở chương tiếp theo',['Con chọn bài muốn chơi nhé']);
   }
 
@@ -740,6 +741,7 @@
     actions.append(btnPlay,btnMap,btnAgain);
     box.appendChild(actions);
     areaEl.appendChild(box);
+    if(!isReviewId(lesson.id))voyage.finish(areaEl,player.chapter,stars,getKey,replay);
 
     bannerEl.textContent = getKey ? `Bé được ${stars} ngôi sao và 1 chìa khóa!` : `Bé được ${stars} ngôi sao!`;
     window.addStar(stars);

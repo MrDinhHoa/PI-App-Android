@@ -103,10 +103,12 @@ const audit=await p.evaluate(async()=>{
  for(const url of urls){
    try{await ac.decodeAudioData(await (await fetch(url)).arrayBuffer())}catch{bad.push(url)}
  }
- const cached=await (await caches.open('behocvui-v31')).keys();
+ const cached=await (await caches.open('behocvui-v32')).keys();
  const island=cached.find(req=>req.url.endsWith('/icons/islands.png'));
  if(!island)throw Error('Missing cached island atlas');
  const atlas=new Image();atlas.src=island.url;await atlas.decode();
+ const boat=cached.find(req=>req.url.endsWith("/icons/boat.png"));
+ atlas.src=boat.url;await atlas.decode();
  const images=cached.filter(req=>req.url.includes('/icons/pi26/'));
  for(const req of images){
    const img=new Image();img.src=req.url;
