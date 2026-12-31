@@ -1,4 +1,4 @@
-const CACHE_NAME = 'behocvui-v29';
+const CACHE_NAME = 'behocvui-v30';
 
 const CORE_ASSETS = [
   './',
@@ -275,6 +275,7 @@ self.addEventListener('install', (event) => {
 
     // Tải trước giọng cô cho các câu sinh ngẫu nhiên, kể cả số 0–100.
     const shared = new Set([
+      'con chạm vào','con chạm vào từng','để đếm cùng cô nhé',
       'không','một','hai','ba','bốn','năm','sáu','bảy','tám','chín','mười','thêm','bớt đi','còn lại mấy','có tất cả mấy',
       'chú vịt','con cá','quả bóng','con bọ rùa','bông hoa','chú gà con','con rùa','khu trò chơi',
       'khu trò chơi! con chọn một trò để chơi nhé','khu trò chơi! con học xong một bài để nhận chìa khóa nhé',

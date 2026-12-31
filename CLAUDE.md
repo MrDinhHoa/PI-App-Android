@@ -207,3 +207,6 @@ js/illustrations.js enhances pictographs inside main and sticker views, preservi
 
 ## v29
 lessons.js owns chapterSet and the block lesson. Chapters store stars arrays, resume:<id>:<chapter> stores seed and position. pi-practice.js wraps math-lab modes and hides chapters beyond the first unfinished one. Run docs/chapters29.test.cjs, docs/voice24.test.cjs and docs/chapter25.test.cjs with Chrome and Playwright. icons/silk-guide.png is a user-provided image separate from Fluent Emoji.
+
+## v30 — Lộ trình và giọng đọc
+Bài học và Làm toán hiện đủ 6 mốc nối nhau, giữ tiến độ và khóa chương sau. Audio ưu tiên một giọng vi-VN cố định đọc nguyên câu, giữ âm mẫu đánh vần và dự phòng MP3 đã cân âm khi thiếu giọng. Cần nghe thử trên Android thực tế. Kiểm tra bằng docs/audio30.test.cjs và docs/chapters29.test.cjs.

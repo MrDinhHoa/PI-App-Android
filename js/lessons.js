@@ -176,10 +176,14 @@
     const grid=el('div','pi-group lesson-chapters');
     const scores=marks(lesson.id);
     const names=lesson.id==='blocks'?blockNames:chapters;
-    names.slice(0,unlocked(lesson.id)).forEach((name,i)=>{
+    names.forEach((name,i)=>{
       const btn=el('button','pi-btn','Chương '+(i+1)+' · '+name);
+      btn.disabled=i>=unlocked(lesson.id);
+        btn.classList.add(btn.disabled?'locked':scores[i]?'completed':'current');
+        btn.replaceChildren(el('span','milestone',String(i+1)),el('span','stage-name',name));
+        btn.setAttribute('aria-label','Chương '+(i+1)+' · '+name+(btn.disabled?' · Xong chương '+i+' để mở':scores[i]?' · Đã xong':' · Đang học'));
       const step=progress['resume:'+lesson.id+':'+(i+1)]?.idx||0;
-      btn.append(el('small','',step?'Tiếp tục · '+step+'/5':scores[i]?starsText(scores[i])+' · Học lại':'5 bài · Bắt đầu'));
+      btn.append(el('small','',btn.disabled?'Sau chương '+i:step?'Tiếp tục · '+step+'/5':scores[i]?starsText(scores[i]):'5 bài · Bắt đầu'));
       btn.onclick=()=>{audio().playPop();startLesson(lesson,i+1)};
       grid.append(btn);
     });

@@ -170,8 +170,8 @@ class KidsAudio {
       const name = (v.name || '').toLowerCase();
       let score = 0;
       if (/hoaimy|linh|mai|google tiếng việt|female|gft|vic/.test(name)) score += 10;
-      if (/namminh|male/.test(name)) score -= 5;
-      if (v.localService) score += 1;
+      if (/namminh|\bmale\b/.test(name)) score -= 5;
+      if (v.localService) score += 20;
       return score;
     };
 
@@ -180,6 +180,7 @@ class KidsAudio {
 
   // Stop any speech or recorded clip that is playing
   stopSpeech() {
+    this._cancelSpeech?.();
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     if (this._cancelClip) {
       const cancel = this._cancelClip;
@@ -268,79 +269,176 @@ class KidsAudio {
     return this.playUrl(`audio/phonemes/${key}.mp3`);
   }
 
-  // Voice narration in Vietnamese preschool teacher style for 5yo
-  async speak(text) {
-    this.seqToken = (this.seqToken || 0) + 1; // interrupt any running sequence
-    const token = this.seqToken;
-    this.stopSpeech();
-    if (this._indexReady) await this._indexReady;
-    if (token !== this.seqToken) return;
-    if (!this.normalizeText(text)) return;
-
-    const url = this.resolveClipUrl({ text });
-    if (url) {
-      const ok = await this.playUrl(url);
-      if (ok || token !== this.seqToken) return;
-    }
-    this.speakOnce(text, 0.88);
+  // Lời dẫn luôn dùng một giọng cho toàn câu. Giữ riêng bài phát âm có nhịp từng tiếng.
+  speak(text) {
+    return this.speakSequence([text]);
   }
 
-  speakOnce(text, rate) {
-    return new Promise(resolve => {
-      if (!('speechSynthesis' in window)) return resolve();
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = 'vi-VN';
-      u.rate = rate || 0.88;
-      u.pitch = 1.08;
-      const viVoice = this.getViVoice();
-      if (viVoice) u.voice = viVoice;
+  sentence(parts) {
+    let text='';
+    const starts=[];
+    parts.forEach((part,i)=>{
+      const prev=parts[i-1]?.text||'';
+      if(i)text+=/\d$/.test(prev)&&/^\d/.test(part.text)?', ':' ';
+      starts.push(text.length);
+      text+=part.text;
+    });
+    return {text,starts};
+  }
 
-      let done = false;
-      const finish = () => {
-        if (done) return;
-        done = true;
-        clearTimeout(timer);
-        resolve();
+  narrate(parts,voice,rate,onStep) {
+    const {text,starts}=this.sentence(parts);
+    return new Promise(resolve=>{
+      const synth=window.speechSynthesis;
+      const u=new SpeechSynthesisUtterance(text);
+      u.lang='vi-VN';
+      if(voice)u.voice=voice;
+      u.pitch=1;
+      u.rate=rate;
+      let done=false,started=false,step=-1;
+      const timers=[];
+      const finish=status=>{
+        if(done)return;
+        done=true;
+        timers.forEach(clearTimeout);
+        if(this._cancelSpeech===cancel)this._cancelSpeech=null;
+        resolve(status);
       };
-      const timer = setTimeout(finish, 1500 + String(text || '').length * 250);
-      u.onend = finish;
-      u.onerror = finish;
-      window.speechSynthesis.speak(u);
+      const cancel=()=>finish('cancel');
+      this._cancelSpeech=cancel;
+      const highlight=i=>{
+        if(!done&&i>step){step=i;onStep?.(i)}
+      };
+      u.onstart=()=>{
+        started=true;
+        highlight(0);
+        // Android không phải lúc nào cũng phát sự kiện boundary.
+        if(onStep)starts.slice(1).forEach((offset,i)=>{
+          timers.push(setTimeout(()=>highlight(i+1),offset*60/rate));
+        });
+      };
+      u.onboundary=e=>{
+        if(!onStep)return;
+        timers.splice(1).forEach(clearTimeout);
+        for(let i=starts.length-1;i>=0;i--)if(e.charIndex>=starts[i]){highlight(i);break}
+      };
+      u.onend=()=>finish('ok');
+      u.onerror=()=>finish(started?'interrupted':'failed');
+      timers.push(setTimeout(()=>{
+        finish(started?'interrupted':'failed');
+        synth.cancel();
+      },Math.max(5000,2000+text.length*240)));
+      try{synth.speak(u)}catch(_){finish('failed')}
     });
   }
 
-  // part: "text" or { text, clip }
-  async sayPart(part, rate) {
-    const p = typeof part === 'string' ? { text: part } : (part || {});
-    const url = this.resolveClipUrl(p);
-    if (url) {
-      const ok = await this.playUrl(url);
-      if (ok) return;
-    }
-    if (!p.clip && !this.normalizeText(p.text)) return;
-    return this.speakOnce(p.text, rate);
+  async loadRecording(url){
+    this.decoded ||= new Map();
+    if(this.decoded.has(url))return this.decoded.get(url);
+    const pending=(async()=>{
+      const response=await fetch(url);
+      if(!response.ok)throw new Error('Missing clip');
+      const buf=await this.ctx.decodeAudioData(await response.arrayBuffer());
+      const samples=buf.getChannelData(0);
+      let sum=0,count=0,peak=0,first=-1,last=0;
+      for(let i=0;i<samples.length;i++){
+        const v=Math.abs(samples[i]);
+        if(v>.009){
+          if(first<0)first=i;
+          last=i;
+          peak=Math.max(peak,v);
+          sum+=v*v;count++;
+        }
+      }
+      if(!count)throw new Error('Empty clip');
+      const gain=Math.min(2,.93/peak,.16/Math.sqrt(sum/count));
+      return {buf,gain,start:Math.max(0,first/buf.sampleRate-.035),
+        end:Math.min(buf.duration,last/buf.sampleRate+.055)};
+    })();
+    this.decoded.set(url,pending);
+    if(this.decoded.size>60)this.decoded.delete(this.decoded.keys().next().value);
+    try{return await pending}catch(e){this.decoded.delete(url);throw e}
   }
 
-  // Speak parts one after another, slowly, with a pause between them.
-  // onStep(i) is called before part i (for highlighting). Resolves true if finished,
-  // false if interrupted by another speak()/speakSequence().
-  async speakSequence(parts, { gap = 450, rate = 0.85, onStep } = {}) {
-    this.seqToken = (this.seqToken || 0) + 1;
-    const token = this.seqToken;
-    this.stopSpeech();
-    if (this._indexReady) await this._indexReady;
-    if (token !== this.seqToken) return false;
-    const wait = ms => new Promise(r => setTimeout(r, ms));
-    await wait(80);
-
-    for (let i = 0; i < parts.length; i++) {
-      if (token !== this.seqToken) return false;
-      if (onStep) onStep(i);
-      await this.sayPart(parts[i], rate);
-      if (token !== this.seqToken) return false;
-      if (i < parts.length - 1) await wait(gap);
+  // Chuẩn bị toàn bộ trước khi phát để tránh đổi giọng nếu tệp ở giữa bị thiếu.
+  async recordings(parts,gap,onStep,token){
+    const whole=!onStep&&!parts.some(p=>p.clip)&&this.resolveClipUrl(this.sentence(parts).text);
+    const urls=whole?[whole]:parts.map(p=>this.resolveClipUrl(p));
+    if(urls.some(u=>!u))return 'failed';
+    if(!this.ctx||this.ctx.state!=='running'){
+      if(urls.length===1){
+        onStep?.(0);
+        return await this.playUrl(urls[0])?'ok':'failed';
+      }
+      return 'failed';
     }
-    if (onStep) onStep(-1);
+    let clips;
+    try{clips=await Promise.all(urls.map(u=>this.loadRecording(u)))}
+    catch(_){return 'failed'}
+    if(token!==this.seqToken)return 'cancel';
+    const ctx=this.ctx;
+    const frames=clips.map(({buf,start,end})=>[Math.floor(start*buf.sampleRate),Math.ceil(end*buf.sampleRate)]);
+    const offsets=[];
+    let length=0;
+    clips.forEach((clip,i)=>{
+      if(i){
+        const pause=onStep||parts.some(p=>p.clip)?gap:/[.!?…]$/.test(parts[i-1].text)?240:Math.min(65,gap);
+        length+=Math.round(ctx.sampleRate*pause/1000);
+      }
+      offsets.push(length);
+      length+=frames[i][1]-frames[i][0];
+    });
+    const buffer=ctx.createBuffer(1,length,ctx.sampleRate);
+    const output=buffer.getChannelData(0);
+    clips.forEach(({buf,gain},i)=>{
+      const [a,b]=frames[i],source=buf.getChannelData(0);
+      for(let j=a;j<b;j++)output[offsets[i]+j-a]=source[j]*gain*Math.min(1,(j-a)/64,(b-j)/64);
+    });
+    return new Promise(resolve=>{
+      const src=ctx.createBufferSource();
+      src.buffer=buffer;src.connect(ctx.destination);
+      const timers=[];
+      const finish=status=>{
+        timers.forEach(clearTimeout);
+        src.onended=null;src.disconnect();
+        if(this._cancelClip===cancel)this._cancelClip=null;
+        resolve(status);
+      };
+      const cancel=()=>{src.stop();finish('cancel')};
+      this._cancelClip=cancel;
+      src.onended=()=>finish('ok');
+      src.start();
+      if(onStep)offsets.forEach((n,i)=>timers.push(setTimeout(()=>onStep(i),n*1000/ctx.sampleRate)));
+    });
+  }
+
+  async speakSequence(input,{gap=450,rate=.88,onStep}={}){
+    const token=++this.seqToken;
+    this.stopSpeech();
+    const parts=input.map((p,index)=>({
+      text:String(p?.text??(typeof p==='object'?'':p)).trim(),clip:p?.clip,index
+    })).filter(p=>p.text||p.clip);
+    if(!parts.length)return true;
+    if(this.ctx?.state==='suspended')this.ctx.resume().catch(()=>{});
+    const step=onStep?(i=>onStep(parts[i].index)):null;
+    const phonics=parts.some(p=>p.clip)&&(onStep||!parts.some(p=>p.text.includes(' ')));
+    const synth='speechSynthesis' in window&&typeof SpeechSynthesisUtterance!=='undefined';
+    if(this._indexReady)await this._indexReady;
+    if(token!==this.seqToken)return false;
+    if(synth&&!this.teacher)this.teacher=this.getViVoice();
+    const native=this.teacher&&!phonics;
+    let result='failed';
+    if(native){
+      result=await this.narrate(parts,this.teacher,rate,step);
+    }
+    if(result==='failed'&&token===this.seqToken){
+      result=await this.recordings(parts,gap,step,token);
+      if(result==='failed'&&synth&&!native&&token===this.seqToken)
+        result=await this.narrate(parts,this.teacher,rate,step);
+    }
+    if(token!==this.seqToken||result==='cancel')return false;
+    onStep?.(-1);
+    // Không giữ bài ở trạng thái chờ khi thiết bị không có đầu ra âm thanh.
     return true;
   }
 }

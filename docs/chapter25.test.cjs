@@ -103,7 +103,7 @@ const audit=await p.evaluate(async()=>{
  for(const url of urls){
    try{await ac.decodeAudioData(await (await fetch(url)).arrayBuffer())}catch{bad.push(url)}
  }
- const images=(await (await caches.open('behocvui-v29')).keys()).filter(req=>req.url.includes('/icons/pi26/'));
+ const images=(await (await caches.open('behocvui-v30')).keys()).filter(req=>req.url.includes('/icons/pi26/'));
  for(const req of images){
    const img=new Image();img.src=req.url;
    try{await img.decode()}catch{bad.push(req.url)}

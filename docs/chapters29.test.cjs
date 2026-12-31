@@ -26,7 +26,11 @@ const count=sel=>p.locator(sel).count();
 assert.equal(await count('.ls-node.locked'),0);
 assert.equal(await count('.ls-node'),20);
 await click('.ls-track-toan .ls-node');
-assert.equal(await count('.lesson-chapters button'),1);
+assert.equal(await count('.lesson-chapters button'),6);
+assert.equal(await count('.lesson-chapters button:enabled'),1);
+await p.screenshot({path:'../locked30.png'});
+await p.locator('.lesson-chapters button').nth(2).evaluate(b=>b.click());
+assert.equal(await count('.cube-stage'),0);
 await click('.lesson-chapters button');
 const seen=[];
 for(let i=0;i<5;i++){
@@ -44,7 +48,8 @@ assert.equal(new Set(seen).size,5);
 await p.waitForTimeout(2300);
 console.log(await p.evaluate(()=>[lessons.getProgress().blocks,wallet.keys,wallet.stars]));
 await p.evaluate(()=>lessons.chooseChapter(lessons.lessonById('blocks')));
-assert.equal(await count('.lesson-chapters button'),2);
+assert.equal(await count('.lesson-chapters button:enabled'),2);
+await p.screenshot({path:'../unlocked30.png'});
 await p.locator('.lesson-chapters button').nth(1).click();
 await click('.cube-actions button');
 assert.equal(await count('.cube-friend.removed'),1);
@@ -64,10 +69,12 @@ return result;
 await click('[data-tab=math]');
 await p.evaluate(()=>mathLab.selectMode('practice'));
 await click('#mtArea .pi-group button');
-assert.equal(await count('#mtArea .pi-group button'),1);
+assert.equal(await count('#mtArea .pi-group button'),6);
+assert.equal(await count('#mtArea .pi-group button:enabled'),1);
 for(const m of await p.evaluate(()=>Object.keys(mathLab.MODES).filter(k=>!['practice','blocks'].includes(k)))){
  await p.evaluate(k=>mathLab.selectMode(k),m);
- assert.equal(await count('#mtArea .pi-group button'),1);
+ assert.equal(await count('#mtArea .pi-group button'),6);
+assert.equal(await count('#mtArea .pi-group button:enabled'),1);
  await click('#mtArea .pi-group button');
  console.log(m,await p.locator('.pi-chapter strong').textContent());
 }

@@ -119,3 +119,6 @@ Thêm 185 ảnh Microsoft Fluent Emoji 3D (MIT), nâng bộ ảnh lên 209 PNG, 
 
 ## v29 · Mở tự do loại bài, mở chương tuần tự
 20 loại bài, 6 chương × 5 câu. Bài đã xong từ phiên bản cũ tính là hoàn thành chương đầu. Loại hai bài đếm 1–10 và Đếm hình. Khối số có thể vào từ cả hai tab. Gỡ Tơ Cứu Gà dùng ảnh Người Nhện do người dùng cung cấp và chọn phát hành. Đã thử Chrome ngoại tuyến, chưa thử trên tablet.
+
+## v30 — Lộ trình và giọng đọc
+Bài học và Làm toán hiện đủ 6 mốc nối nhau, giữ tiến độ và khóa chương sau. Audio ưu tiên một giọng vi-VN cố định đọc nguyên câu, giữ âm mẫu đánh vần và dự phòng MP3 đã cân âm khi thiếu giọng. Cần nghe thử trên Android thực tế. Kiểm tra bằng docs/audio30.test.cjs và docs/chapters29.test.cjs.

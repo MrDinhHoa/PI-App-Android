@@ -101,11 +101,15 @@ window.piPractice = function({el,randInt:R,pick,shuffle,st,progress,saveProgress
     }
     if(view==='map'){
       row().append(button('‹ Các bài',back),el('strong','',topic));
-      const grid=row('pi-group');
-      levels.slice(0,limit).forEach((name,i)=>{
+      const grid=row('pi-group lesson-chapters');
+      levels.forEach((name,i)=>{
         const ch=book[i+1];
         const b=button('Chương '+(i+1)+' · '+name,()=>open(i+1));
-        b.append(el('small','',ch?.round&&!ch.step?'✅ Đã xong · Chơi lại':(ch?.step||0)+'/5 bài'));
+        b.disabled=i>=limit;
+        b.classList.add(b.disabled?'locked':ch?.round?'completed':'current');
+        b.replaceChildren(el('span','milestone',String(i+1)),el('span','stage-name',name));
+        b.setAttribute('aria-label','Chương '+(i+1)+' · '+name+(b.disabled?' · Xong chương '+i+' để mở':ch?.round?' · Đã xong':' · Đang học'));
+        b.append(el('small','',b.disabled?'Sau chương '+i:ch?.round&&!ch.step?'⭐ Đã xong':(ch?.step||0)+'/5 bài'));
         grid.append(b);
       });
       setPrompt('Mỗi chương 5 bài · Quà hoàn thành 3 ⭐ và 1 🔑',['Con chọn bài muốn chơi nhé']);
