@@ -608,6 +608,13 @@
     if(window.subjects?.inLesson())window.subjects.back();
   }
 
+  const phonicsExercises = new Set(['pickLetter','pickInitial','pickSyllable','pictureWord',
+    'pickRhyme','findRhymeWord','completeRhyme','traceLetter']);
+  function readExercise(parts, options) {
+    const ex = player.exercises[player.idx];
+    return phonicsExercises.has(ex?.type) ? audio().readPhonics(parts) : audio().speakSequence(parts, options);
+  }
+
   async function playPrompt() {
     const p = player.prompt;
     if (!p) return;
@@ -616,12 +623,12 @@
     if (player.introOnce) {
       const intro = player.introOnce;
       player.introOnce = null;
-      const ok = await audio().speakSequence([intro], { rate: 0.9 });
+      const ok = await readExercise([intro], { rate: 0.9 });
       if (!ok || token !== player.token || player.prompt !== p) return;
       await sleep(250);
     }
     if (p.play) p.play();
-    else audio().speakSequence(p.voice, { gap: 180, rate: 0.85 });
+    else readExercise(p.voice, { gap: 180, rate: 0.85 });
   }
 
   // text: banner text; voice: parts; play: optional custom player (replaces voice)
@@ -684,7 +691,7 @@
     const dot = dotsEl.children[player.idx];
     if (dot) dot.classList.add('done');
 
-    await audio().speakSequence([praise, ...extraParts], { gap: 220, rate: 0.85 });
+    await readExercise([praise, ...extraParts], { gap: 220, rate: 0.85 });
     await sleep(600);
     if (token !== player.token) return;
     player.idx++;
@@ -705,7 +712,7 @@
     recordReview(false);
     audio().playBoing();
     if (target) bounce(target, 'anim-shake');
-    audio().speakSequence(hintParts || ['Chưa đúng rồi, con thử lại cùng cô nhé!'], { gap: 180, rate: 0.85 });
+    readExercise(hintParts || ['Chưa đúng rồi, con thử lại cùng cô nhé!'], { gap: 180, rate: 0.85 });
   }
 
   function finishLesson() {
@@ -911,7 +918,7 @@
     pickInitial(ex, area) {
       area.appendChild(bigSpeaker());
       area.appendChild(choiceRow(ex.options, item => pictureCard(item.emoji, c => {
-        if (item === ex.target) correct(c, [item.word, ...P.spellParts(item.word)]);
+        if (item === ex.target) correct(c, [item.word, ...item.word.split(' ').flatMap(P.spellParts)]);
         else wrong(c, ['Đây là', item.word, 'Con tìm hình có âm', P.phonemePart(ex.target, false)]);
       })));
       setPrompt('Hình nào có âm đầu bé vừa nghe?', ['Hình nào có âm đầu là', P.phonemePart(ex.target, false)]);
@@ -1299,7 +1306,7 @@
       area.appendChild(window.abcLab.createTracer(ex.letter, {
         isLocked: () => player.solved,
         onPass: () => correct(null, ['Con tô chữ', part, 'đẹp quá!']),
-        onFail: (stage, msg) => wrong(stage, [msg])
+        onFail: (stage, msg) => wrong(stage, window.abcLab.traceHint(msg))
       }));
       setPrompt(`Bé dùng ngón tay tô theo chữ "${ex.letter}" nhé! ✍️`, ['Con tô theo chữ', part, 'nhé!']);
     },

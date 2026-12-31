@@ -77,12 +77,12 @@
     audio().stopAll();
     if (key === 'machine') {
       ph().resetBlend();
-      audio().speak('Cỗ máy ghép vần! Con kéo chữ vào máy nhé!');
+      audio().readPhonics('Cỗ máy ghép vần! Con kéo chữ vào máy nhé!');
     } else if (key === 'challenge') {
       newChallenge(opts.target);
     } else if (key === 'table') {
       renderTable();
-      audio().speak('Bảng ghép vần! Con chạm vào từng ô để nghe cô đánh vần nhé!');
+      audio().readPhonics('Bảng ghép vần! Con chạm vào từng ô để nghe cô đánh vần nhé!');
     } else if (key === 'book') {
       renderBook();
     }
@@ -111,7 +111,7 @@
     skip.addEventListener('click', () => { audio().playPop(); newChallenge(); });
     challengeEl.append(hint, skip);
     bounce(challengeEl, 'anim-pop', 500);
-    audio().speakSequence(['Thử thách! Con ghép tiếng', target.text, 'nhé!'], { gap: 250, rate: 0.85 });
+    audio().readPhonics(['Thử thách! Con ghép tiếng', target.text, 'nhé!']);
   }
 
   function giveHint() {
@@ -120,7 +120,7 @@
     const tC = document.querySelector(`#blendConsonants [data-letter="${t.a.onset}"]`);
     const tV = document.querySelector(`#blendVowels [data-letter="${t.a.rhyme}"]`);
     [tC, tV].forEach(x => x && bounce(x, 'anim-suggest', 2400));
-    audio().speakSequence(P.spellParts(t.text), { gap: 420, rate: 0.78 });
+    audio().readPhonics(P.spellParts(t.text));
   }
 
   function onResult({ base, toned, stage }) {
@@ -136,9 +136,9 @@
       challengeEl.classList.add('solved');
       renderModes();
       const token = st.token;
-      audio().speakSequence(['Hoan hô! Con ghép đúng tiếng', t.text, 'rồi!'], { gap: 250, rate: 0.85 }).then(() => {
+      audio().readPhonics(['Hoan hô! Con ghép đúng tiếng', t.text, 'rồi!']).then(() => {
         setTimeout(() => {
-          if (token !== st.token) return;
+          if (token !== st.token || !section.classList.contains('active')) return;
           challengeEl.classList.remove('solved');
           newChallenge();
         }, 700);
@@ -147,7 +147,7 @@
     }
     if (base === t.a.base) {
       // ghép đúng phần âm đầu + vần, còn thiếu / sai dấu
-      audio().speakSequence([stage === 'base' ? 'Đúng rồi! Giờ con chọn dấu thanh để thành tiếng' : 'Chưa đúng dấu rồi! Con nghe lại nhé:', t.text], { gap: 250, rate: 0.85 });
+      audio().readPhonics([stage === 'base' ? 'Đúng rồi! Giờ con chọn dấu thanh để thành tiếng' : 'Chưa đúng dấu rồi! Con nghe lại nhé:', t.text]);
       return;
     }
     if (stage !== 'base') return;
@@ -156,7 +156,7 @@
     if (a.onset !== t.a.onset) parts.push('Tiếng', t.text, 'có âm đầu', P.phonemePart(P.findLetter(t.a.onset), true));
     else parts.push('Con đổi vần khác nhé!');
     audio().playBoing();
-    audio().speakSequence(parts, { gap: 260, rate: 0.85 });
+    audio().readPhonics(parts);
   }
 
   // ==================== 📋 BẢNG GHÉP ====================
@@ -172,18 +172,22 @@
     pagesEl.innerHTML = '';
     PAGES.forEach((pg, i) => {
       const b = el('button', `bl-page${i === st.page ? ' active' : ''}`, pg.label);
-      b.addEventListener('click', () => { audio().playPop(); st.page = i; renderTable(); });
+      b.addEventListener('click', () => { audio().stopAll(); audio().playPop(); st.page = i; renderTable(); });
       pagesEl.appendChild(b);
     });
     const table = $('blTable');
     table.innerHTML = '';
     table.style.setProperty('--cols', D.blendVowels.length);
     table.appendChild(el('div', 'bl-cell bl-corner', '+'));
-    D.blendVowels.forEach(v => table.appendChild(el('div', 'bl-cell bl-head-v', v)));
+    D.blendVowels.forEach(v => {
+      const head = el('button', 'bl-cell bl-head-v', v);
+      head.addEventListener('click', () => audio().readPhonics([P.phonemePart(P.findLetter(v), true)]));
+      table.appendChild(head);
+    });
     PAGES[st.page].cons.forEach(c => {
       const ci = P.findLetter(c);
       const head = el('button', 'bl-cell bl-head-c', c);
-      head.addEventListener('click', () => { audio().playPop(); audio().speakSequence([P.phonemePart(ci, false)], { rate: 0.85 }); });
+      head.addEventListener('click', () => { audio().playPop(); audio().readPhonics([P.phonemePart(ci, false)]); });
       table.appendChild(head);
       D.blendVowels.forEach(v => {
         const vi = P.findLetter(v);
@@ -193,20 +197,30 @@
         const word = !rule && lookup(base);
         if (word) cell.appendChild(el('span', 'bl-syl-pic', word.emoji));
         cell.addEventListener('click', () => {
+          table.querySelectorAll('.bl-syl.speaking').forEach(x => x.classList.remove('speaking'));
           if (rule) {
             audio().playBoing();
             bounce(cell, 'anim-shake');
             $('blTableStatus').textContent = `🤔 Không viết "${base}". ${rule.hint}`;
-            audio().speakSequence([rule.hint], { rate: 0.88 });
+            audio().readPhonics([rule.hint]);
             return;
           }
           audio().playPop();
-          table.querySelectorAll('.bl-syl.speaking').forEach(x => x.classList.remove('speaking'));
           cell.classList.add('speaking');
-          $('blTableStatus').textContent = `${cap(ci.blend || ci.sound)} – ${vi.sound} – ${base}${word ? ` ${word.emoji}` : ''}`;
           const parts = [P.phonemePart(ci, true), P.phonemePart(vi, true), base];
-          if (word) parts.push(word.say);
-          audio().speakSequence(parts, { gap: 380, rate: 0.8 }).then(() => cell.classList.remove('speaking'));
+          if (word && word.say !== cap(base)+'!') parts.push(word.say);
+          const banner = $('blTableStatus');
+          const beats = parts.map((part, index) => {
+            const label = index === 3 ? word.emoji : part.text || part;
+            return el('span', 'sp-beat', index === 0 ? cap(label) : label);
+          });
+          if (word && beats.length === 3) beats[2].textContent += ' ' + word.emoji;
+          banner.replaceChildren(...beats);
+          const highlight = i => beats.forEach((beat, n) => beat.classList.toggle('reading', n === i));
+          audio().readPhonics(parts, {onStep: highlight}).then(() => {
+            highlight(-1);
+            if (banner.contains(beats[0])) cell.classList.remove('speaking');
+          });
         });
         table.appendChild(cell);
       });
@@ -238,15 +252,18 @@
           audio().playPop();
           if (got) {
             bounce(card, 'anim-pop', 500);
-            audio().speakSequence([...P.spellParts(w.text), DICT.get(w.text).say], { gap: 380, rate: 0.8 });
+            const parts = P.spellParts(w.text);
+            const example = DICT.get(w.text).say;
+            if (example !== cap(w.text)+'!') parts.push(example);
+            audio().readPhonics(parts);
           } else {
             selectMode('challenge', { target: w });
           }
         });
         book.appendChild(card);
       });
-    audio().speak(n
-      ? `Sổ sưu tập! Con đã ghép được ${n} tiếng có nghĩa. Chạm vào hình mờ để thử thách nhé!`
+    audio().readPhonics(n
+      ? ['Sổ sưu tập!', 'Con đã ghép được', String(n), 'tiếng có nghĩa!', 'Chạm vào hình mờ để thử thách nhé!']
       : 'Sổ sưu tập! Con chạm vào một hình mờ để ghép tiếng đó nhé!');
   }
 
@@ -256,12 +273,15 @@
     if (!st.started) {
       st.started = true;
       renderModes();
-      audio().speak('Cỗ máy ghép vần! Con kéo chữ vào máy nhé!');
+      audio().readPhonics('Cỗ máy ghép vần! Con kéo chữ vào máy nhé!');
       return;
     }
     renderModes();
-    if (st.mode === 'challenge' && st.target && !st.solved) {
-      audio().speakSequence(['Con ghép tiếng', st.target.text, 'nhé!'], { gap: 250, rate: 0.85 });
+    if (st.mode === 'challenge' && st.solved) {
+      challengeEl.classList.remove('solved');
+      newChallenge();
+    } else if (st.mode === 'challenge' && st.target) {
+      audio().readPhonics(['Con ghép tiếng', st.target.text, 'nhé!']);
     }
   }
 

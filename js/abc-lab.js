@@ -74,7 +74,7 @@
     if (sectionActive()) playPrompt();
   }
   function playPrompt() {
-    if (st.prompt) audio().speakSequence(st.prompt, { gap: 250, rate: 0.85 });
+    if (st.prompt && !st.solved) audio().readPhonics(st.prompt);
   }
   function choiceRow(items, make) {
     const row = el('div', 'mt-choices');
@@ -96,7 +96,7 @@
     }
     const praise = pick(L.praises);
     bannerEl.textContent = `🎉 ${praise}`;
-    await audio().speakSequence([praise, ...parts], { gap: 300, rate: 0.85 });
+    await audio().readPhonics([praise, ...parts]);
     await sleep(600);
     if (next && token === st.token) nextQuestion();
   }
@@ -106,7 +106,7 @@
     logAnswer(false);
     audio().playBoing();
     if (node) bounce(node, 'anim-shake');
-    audio().speakSequence(parts || ['Chưa đúng rồi, con thử lại cùng cô nhé!'], { gap: 250, rate: 0.85 });
+    audio().readPhonics(parts || ['Chưa đúng rồi, con thử lại cùng cô nhé!']);
   }
   function letterCard(l, onTap, upper = false) {
     const b = el('button', `mt-card ab-letter ${isVowel(l) ? 'vowel' : 'consonant'}`, upper ? l.toUpperCase() : l);
@@ -156,6 +156,10 @@
 
   // Khối tô chữ dùng chung (tab Chữ Cái và bài học Tập viết trong lessons.js).
   // opts: isLocked() -> true khi không cho tô nữa; onPass(stage); onFail(stage, lời nhắc); extraButtons: [nút]
+  function traceHint(message) {
+    const match = message.match(/^(.* số) (\d+) (.*)$/);
+    return match ? [match[1], L.numberWords[Number(match[2])], match[3]] : [message];
+  }
   function createTracer(letter, opts) {
     const data = (window.STROKES || {})[letter] || { w: 0, s: ['M0 -2 L0 0'] };
     const say = (() => { const it = P.findLetter(letter); return it ? P.phonemePart(it, false) : letter; })();
@@ -346,7 +350,7 @@
       ink.line.remove();
       audio().playBoing();
       flash();
-      audio().speakSequence([msg], { rate: 0.9 });
+      audio().readPhonics(traceHint(msg));
     }
 
     svg.addEventListener('pointerdown', e => {
@@ -430,7 +434,7 @@
     });
     btnDemo.addEventListener('click', () => {
       audio().playPop();
-      audio().speakSequence(['Con xem cô viết chữ', say, 'nhé!'], { gap: 150, rate: 0.9 });
+      audio().readPhonics(['Con xem cô viết chữ', say, 'nhé!']);
       demo();
     });
     btnClear.addEventListener('click', () => {
@@ -469,10 +473,10 @@
         saveProgress();
         correct(null, ['Con tô chữ', say(letter), 'đẹp quá!']);
       },
-      onFail: (stage, msg) => wrong(stage, [msg]),
+      onFail: (stage, msg) => wrong(stage, traceHint(msg)),
       extraButtons: [btnNext]
     }));
-    setPrompt(`Bé dùng ngón tay tô theo chữ "${letter}" nhé! ✍️`, ['Con dùng ngón tay tô theo chữ', say(letter), 'nhé!']);
+    setPrompt(`Bé dùng ngón tay tô theo chữ "${letter}" nhé! ✍️`, ['Con tô theo chữ', say(letter), 'nhé!']);
   }
 
   // ==================== CÁC DẠNG CÂU HỎI ====================
@@ -511,7 +515,7 @@
           const car = el('div', `ab-car ${i === miss ? 'blank' : ''}`, i === miss ? '?' : l);
           if (i === miss) slot = car;
           else {
-            car.addEventListener('click', () => { audio().playPop(); audio().speakSequence([say(l)], { rate: 0.9 }); });
+            car.addEventListener('click', () => { audio().playPop(); audio().readPhonics([say(l)]); });
           }
           train.appendChild(car);
         });
@@ -527,7 +531,7 @@
             slot.classList.add('solved');
             correct(c, win.map(say));
           } else {
-            wrong(c, ['Chưa đúng rồi! Sau chữ', say(win[miss - 1]), 'là chữ nào nhỉ? Con đọc lại đoàn tàu cùng cô nhé!']);
+            wrong(c, ['Sau chữ', say(win[miss - 1]), 'là chữ nào nhỉ?', 'Con đọc lại đoàn tàu cùng cô nhé!']);
           }
         })));
         setPrompt(`Toa tàu nào bị thiếu? Sau chữ "${win[miss - 1]}" là chữ gì? 🚂`, ['Toa tàu nào bị thiếu? Sau chữ', say(win[miss - 1]), 'là chữ gì?']);
@@ -562,7 +566,7 @@
           row.appendChild(b);
         });
         area.appendChild(row);
-        setPrompt(`Bé chạm vào chữ "${target}" trong tiếng "${w.text}" nhé! 🔍`, ['Con chạm vào chữ', say(target), 'trong tiếng', w.text]);
+        setPrompt(`Bé chạm vào chữ "${target}" trong tiếng "${w.text}" nhé! 🔍`, ['Con tìm chữ', say(target), 'trong tiếng', w.text]);
       }
     }
   };
@@ -591,7 +595,7 @@
       st.token++;
       audio().stopAll();
       window.phonics.enterAlphabet();
-      audio().speak('Bảng chữ cái! Con chạm vào chữ để nghe cô đọc nhé!');
+      audio().readPhonics('Bảng chữ cái! Con chạm vào chữ để nghe cô đọc nhé!');
       return;
     }
     nextQuestion();
@@ -617,11 +621,11 @@
     if (!st.started) {
       st.started = true;
       renderModes();
-      audio().speak('Bảng chữ cái! Con chạm vào chữ để nghe cô đọc nhé!');
+      audio().readPhonics('Bảng chữ cái! Con chạm vào chữ để nghe cô đọc nhé!');
       return;
     }
     if (st.mode !== 'board') playPrompt();
   }
 
-  window.abcLab = { enter, selectMode, st, MODES, ALPHA, progress, createTracer };
+  window.abcLab = { enter, selectMode, st, MODES, ALPHA, progress, createTracer, traceHint };
 })();

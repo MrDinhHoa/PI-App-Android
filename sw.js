@@ -1,4 +1,4 @@
-const CACHE_NAME = 'behocvui-v36';
+const CACHE_NAME = 'behocvui-v37';
 
 const CORE_ASSETS = [
   './icons/islands.png',
@@ -60,6 +60,8 @@ const CORE_ASSETS = [
   './js/spell-lab.js',
   './js/blend-lab.js',
   './js/abc-lab.js',
+  './audio/blend/index.json',
+  './audio/blend/aoede.wav',
   './audio/phonemes/index.json',
   './audio/voice/index.json',
   './icons/icon-192.png',
@@ -306,15 +308,56 @@ self.addEventListener('install', (event) => {
       "giờ", "đồng hồ chỉ mấy giờ"
     ]);
     const voiceIndex = await cache.match('./audio/voice/index.json');
-    const required = new Set(['có dấu gì', 'chưa đúng rồi, con thử lại cùng cô nhé']);
+    // Từ minh họa và hướng dẫn trong Chữ cái, Ghép vần và Đánh vần.
+    const required = new Set([
+      'có dấu gì', 'chưa đúng rồi, con thử lại cùng cô nhé',
+      "ba của bé", "bà của bé", "bài ba. ghép vần và dấu thanh. con nghe kỹ cùng cô nhé",
+      "bài chín. vần. con nghe cô đọc vần và tìm cùng cô nhé", "bài hai. phụ âm. con nghe âm và tìm chữ, tìm hình cùng cô nhé", "bài mười. tập viết. con dùng ngón tay tô theo chữ mẫu nhé",
+      "bài một. nguyên âm. con nghe cô đọc và tìm đúng chữ nhé", "bài sáu. phụ âm ghép. con nghe cô đọc và tìm đúng phụ âm ghép nhé", "bát mì",
+      "bát phở", "bãi cỏ xanh", "bé học võ",
+      "bảng chữ cái! con chạm vào chữ để nghe cô đọc nhé", "bảng ghép vần! con chạm vào từng ô để nghe cô đánh vần nhé", "bắp ngô",
+      "bố của bé", "chiếc lá", "chiếc xe",
+      "chùm nho", "chưa đúng dấu rồi! con nghe lại nhé", "chữ k (ca) chỉ đi với e, ê, i thôi. bé thử chữ c nhé",
+      "con bò", "con chó", "con chạm vào một chữ cái cùng cô nhé",
+      "con chọn bài muốn chơi nhé", "con chọn vần đúng để ghép thành tiếng", "con cá",
+      "con cú mèo", "con dê", "con dế",
+      "con ghép tiếng", "con ghép tiếng trước, rồi mới chọn dấu nhé", "con giỏi quá",
+      "con gà", "con gấu", "con heo",
+      "con hổ", "con khỉ", "con kéo phụ âm và nguyên âm vào cỗ máy nhé",
+      "con nghé", "con ngựa", "con rùa",
+      "con số", "con thỏ", "con thử lại cùng cô nhé",
+      "con tìm chữ", "con tìm hình có âm", "con tìm tiếng",
+      "con tìm vần", "con tô theo chữ", "con tô theo nét mẫu nhé",
+      "con tôm", "con xem cô viết chữ", "cái dù",
+      "cái ghế", "cái hồ nước", "cái kéo",
+      "cái mũ", "cái nơ", "cái rổ",
+      "cái tô", "cái xô", "cái ô",
+      "cây tre", "cô khen con, đúng rồi", "cú mèo",
+      "cốc chè", "cỗ máy ghép vần! con kéo chữ vào máy nhé", "em bé",
+      "em bé bú sữa", "ghép tiếng mới cùng cô nào", "giỏi lắm, đúng rồi",
+      "gờ kép gh chỉ đi với e, ê, i thôi. bé thử chữ g nhé", "hoan hô con yêu", "hoan hô! con ghép đúng tiếng",
+      "hình nào có vần", "hình nào có âm đầu là", "hòn đá",
+      "hộp quà", "khay nguyên âm", "khay vần",
+      "khúc gỗ", "lá cờ", "lá thư",
+      "màu đỏ", "máy bay", "mẹ của bé",
+      "nguyên âm", "ngôi nhà", "ngôi sao",
+      "ngờ kép ngh chỉ đi với e, ê, i thôi. bé thử chữ ng nhé", "phụ âm", "phụ âm ghép",
+      "quyển vở", "quả bơ", "quả cam",
+      "quả cà", "quả lê", "sư tử",
+      "thử thách! con ghép tiếng", "trước e, ê, i bé dùng gờ kép gh nhé", "trước e, ê, i bé dùng ngờ kép ngh nhé",
+      "trước e, ê, i mình không viết chữ c. bé thử chữ k (ca) nhé", "tuyệt vời lắm con ơi", "tách trà",
+      "tấm vé", "đây là", "đây là chữ",
+      "đây là hình gì? con chọn chữ đúng nhé", "đây là tiếng", "đây là vần",
+      "đôi giày", "đúng rồi! giờ con chọn dấu thanh để thành tiếng"
+    ]);
     const files = Object.entries(await voiceIndex.json());
     const voicePath = id => './audio/voice/' + id + '.mp3';
-    const isRequired = ([text,id]) => !text.includes(' ') || id.startsWith('pi36_') || required.has(text);
+    const isRequired = ([text,id]) => !text.includes(' ') || id.startsWith('pi36_') || id.startsWith('pi37_') || required.has(text);
     const speech = phonemes.concat(files.filter(isRequired).map(([,id]) => voicePath(id)));
     // Không thay bản cũ khi gói phát âm còn thiếu. Mỗi lần thử lại chỉ tải các tệp lỗi.
     for (let i=0; i<speech.length; i+=12) {
       await Promise.all(speech.slice(i,i+12).map(async path => {
-        try { await cache.add(path); }
+        try { await cache.add(path.includes('/phonemes/') ? new Request(path, { cache: 'no-cache' }) : path); }
         catch (_) { await cache.add(new Request(path, { cache: 'reload' })); }
       }));
     }
@@ -352,7 +395,7 @@ self.addEventListener('fetch', (event) => {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);
       // Lời cô ghép từ nhiều đoạn ngắn. Tránh chờ mạng giữa các đoạn.
-      if (url.pathname.includes('/icons/pi26/') || (url.pathname.includes('/audio/') && url.pathname.endsWith('.mp3'))) {
+      if (url.pathname.includes('/icons/pi26/') || (url.pathname.includes('/audio/') && /\.(mp3|wav)$/.test(url.pathname))) {
         const voice = await cache.match(req);
         if (voice) return voice;
       }

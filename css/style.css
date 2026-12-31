@@ -2208,7 +2208,7 @@ body {
   min-height: 0;
 }
 .bl-corner { background: transparent; color: #FF7B54; }
-.bl-head-v { background: var(--vowel-soft); color: var(--vowel); font-size: 26px; }
+.bl-head-v { cursor: pointer; background: var(--vowel-soft); color: var(--vowel); font-size: 26px; }
 .bl-head-c { background: var(--consonant-soft); color: var(--consonant); font-size: 24px; cursor: pointer; }
 .bl-syl { position: relative; background: #FFF; color: #5D4037; cursor: pointer; box-shadow: 0 3px 8px rgba(0,0,0,0.06); }
 .bl-syl:active { transform: scale(0.92); }
@@ -3200,7 +3200,7 @@ body .logo-text{background-image:linear-gradient(45deg,#443699,#7062db)}
  .lab-top{flex:none;margin-bottom:2px}
  #lsTracks .ls-track-label .ls-track-icon{display:none}
 }
-#spBanner:has(.sp-beat){display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center}
+#spBanner:has(.sp-beat),#blTableStatus:has(.sp-beat){display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center}
 .sp-beat{color:#354173;border-radius:14px;background:#eef2ff;padding:5px 12px}
 .sp-beat.reading{background:#6544c7;color:white;transform:scale(1.08)}
 #subjectCards[data-subject=tv] .subject-row{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}

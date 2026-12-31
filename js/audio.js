@@ -223,10 +223,14 @@ class KidsAudio {
       })
       .catch(() => {});
 
-    this._indexReady = Promise.all([p1, p2]);
+    const blend = fetch('audio/blend/index.json')
+      .then(r => r.ok ? r.json() : null)
+      .then(data => { this.blendIndex = data; })
+      .catch(() => {});
+    this._indexReady = Promise.all([p1, p2, blend]);
   }
 
-  resolveClipUrl(part) {
+  resolveClipUrl(part, allowBlend = false) {
     const p = typeof part === 'string' ? { text: part } : (part || {});
     if (p.clip && this.clips && this.clips.has(p.clip)) {
       return `audio/phonemes/${p.clip}.mp3`;
@@ -235,7 +239,43 @@ class KidsAudio {
       const key = this.voiceMap.get(this.normalizeText(p.text));
       if (key) return `audio/voice/${key}.mp3`;
     }
+    // Chỉ ghép trong bài phát âm, luôn ưu tiên bản thu nguyên tiếng.
+    if (allowBlend && p.text && this.blendIndex && window.phonicsUtil && !p.text.includes(' ')) {
+      const {onset, rhyme, tone} = phonicsUtil.analyzeSyllable(this.normalizeText(p.text));
+      const t = PHONICS_DATA.tones.indexOf(tone);
+      if (this.blendIndex.onsets[onset] && this.blendIndex.rhymes[rhyme]?.[t]) {
+        return 'audio/blend/aoede.wav#' + [onset,rhyme,t].join('/');
+      }
+    }
     return null;
+  }
+
+  // Các mốc trong gói giọng cô tính bằng mẫu ở 24 kHz. Web Audio có thể giải mã ở 44,1 hoặc 48 kHz.
+  async blendRecording(url) {
+    const [path, key] = url.split('#');
+    const [onset, rhyme, tone] = key.split('/');
+    this.blendBuffer ||= this.decodeRecording(path).catch(err => {
+      this.blendBuffer = null;
+      throw err;
+    });
+    const bank = await this.blendBuffer;
+    const index = this.blendIndex;
+    const scale = bank.sampleRate / index.sampleRate;
+    const slice = ([start, length]) => bank.getChannelData(0).subarray(
+      Math.round(start * scale), Math.round((start + length) * scale));
+    const left = slice(index.onsets[onset]);
+    const right = slice(index.rhymes[rhyme][tone]);
+    const overlap = Math.min(left.length, right.length, Math.round(index.overlap * scale));
+    const offset = left.length - overlap;
+    const buf = this.ctx.createBuffer(1, offset + right.length, bank.sampleRate);
+    const dst = buf.getChannelData(0);
+    dst.set(left);
+    for (let i = 0; i < overlap; i++) {
+      const mix = i / (overlap - 1);
+      dst[offset+i] = left[offset+i] * (1-mix) + right[i] * mix;
+    }
+    dst.set(right.subarray(overlap), left.length);
+    return buf;
   }
 
   playUrl(url) {
@@ -332,13 +372,17 @@ class KidsAudio {
     });
   }
 
+  async decodeRecording(url) {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error('Missing clip');
+    return this.ctx.decodeAudioData(await response.arrayBuffer());
+  }
+
   async loadRecording(url){
     this.decoded ||= new Map();
     if(this.decoded.has(url))return this.decoded.get(url);
     const pending=(async()=>{
-      const response=await fetch(url);
-      if(!response.ok)throw new Error('Missing clip');
-      const buf=await this.ctx.decodeAudioData(await response.arrayBuffer());
+      const buf=await (url.includes('#')?this.blendRecording(url):this.decodeRecording(url));
       const samples=buf.getChannelData(0);
       let sum=0,count=0,peak=0,first=-1,last=0;
       for(let i=0;i<samples.length;i++){
@@ -361,12 +405,12 @@ class KidsAudio {
   }
 
   // Chuẩn bị toàn bộ trước khi phát để tránh đổi giọng nếu tệp ở giữa bị thiếu.
-  async recordings(parts,gap,onStep,token){
+  async recordings(parts,gap,onStep,token,spelling=false){
     const whole=!onStep&&!parts.some(p=>p.clip)&&this.resolveClipUrl(this.sentence(parts).text);
-    const urls=whole?[whole]:parts.map(p=>this.resolveClipUrl(p));
+    const urls=whole?[whole]:parts.map(p=>this.resolveClipUrl(p,spelling));
     if(urls.some(u=>!u))return 'failed';
     if(!this.ctx||this.ctx.state!=='running'){
-      if(urls.length===1){
+      if(urls.length===1&&!urls[0].includes('#')){
         onStep?.(0);
         return await this.playUrl(urls[0])?'ok':'failed';
       }
@@ -382,7 +426,7 @@ class KidsAudio {
     let length=0;
     clips.forEach((clip,i)=>{
       if(i){
-        const pause=onStep||parts.some(p=>p.clip)?gap:/[.!?…]$/.test(parts[i-1].text)?240:Math.min(65,gap);
+        const pause=spelling||onStep||parts.some(p=>p.clip)?gap:/[.!?…]$/.test(parts[i-1].text)?240:Math.min(65,gap);
         length+=Math.round(ctx.sampleRate*pause/1000);
       }
       offsets.push(length);
@@ -412,6 +456,13 @@ class KidsAudio {
     });
   }
 
+  readPhonics(input, options = {}) {
+    const parts = Array.isArray(input) ? input : [input];
+    return this.speakSequence(parts, {
+      rate: .82, ...options, gap: 430, spelling: true
+    });
+  }
+
   async speakSequence(input,{gap=450,rate=.88,onStep,recordedWords,spelling=false,vietnameseOnly=false,preferRecorded=false}={}){
     const token=++this.seqToken;
     this.stopSpeech();
@@ -434,7 +485,7 @@ class KidsAudio {
     if(result==='failed'&&token===this.seqToken){
       // Some prompts have a shorter spoken form in the offline voice library.
       const clips=recordedWords&&!step?recordedWords.map(text=>({text})):parts;
-      result=await this.recordings(clips,gap,step,token);
+      result=await this.recordings(clips,gap,step,token,spelling);
       if(result==='failed'&&synth&&!native&&token===this.seqToken){
         // Keep a Vietnamese reading voice and distinct beats when a sample is absent.
         if(spelling||vietnameseOnly){

@@ -102,8 +102,7 @@
   function playLetter(item) {
     abcBig.classList.remove('speaking');
     abcWord.classList.remove('speaking');
-    audio().speakSequence([phonemePart(item, false), item.word], {
-      gap: 550,
+    audio().readPhonics([phonemePart(item, false), item.word], {
       rate: 0.8,
       onStep: i => {
         abcBig.classList.toggle('speaking', i === 0);
@@ -134,14 +133,14 @@
       abc.group = btn.dataset.group;
       abcGroupBtns.forEach(b => b.classList.toggle('active', b === btn));
       renderAbcGrid();
-      audio().speak(groupVoice[abc.group]);
+      audio().readPhonics(groupVoice[abc.group]);
     });
   });
 
   btnAbcReplay.addEventListener('click', () => {
     audio().playPop();
     if (abc.current) playLetter(abc.current);
-    else audio().speak('Con chạm vào một chữ cái cùng cô nhé!');
+    else audio().readPhonics('Con chạm vào một chữ cái cùng cô nhé!');
   });
 
   function enterAlphabet() {
@@ -277,7 +276,7 @@
         if (blend.vMode === mode) return;
         audio().playPop();
         setVowelMode(mode);
-        audio().speak(mode === 'rhyme' ? 'Khay vần!' : 'Khay nguyên âm!');
+        audio().readPhonics(mode === 'rhyme' ? 'Khay vần!' : 'Khay nguyên âm!');
       });
       toggle.appendChild(b);
     });
@@ -355,7 +354,7 @@
     if (blend.c && blend.v) {
       tryBlend();
     } else {
-      audio().speakSequence([type === 'v' ? vPart(item) : phonemePart(item, true)], { rate: 0.8 });
+      audio().readPhonics([type === 'v' ? vPart(item) : phonemePart(item, true)], { rate: 0.8 });
       setStatus(type === 'c'
         ? `Giỏi lắm! Giờ bé kéo một ${blend.vMode === 'rhyme' ? 'vần' : 'nguyên âm'} màu đỏ vào cỗ máy nhé!`
         : 'Giỏi lắm! Giờ bé kéo một phụ âm màu xanh vào cỗ máy nhé!');
@@ -373,7 +372,7 @@
       audio().playBoing();
       bounceClass(slotC, 'anim-shake', 600);
       setStatus(`🤔 ${problem.hint}`);
-      audio().speak(problem.hint);
+      audio().readPhonics(problem.hint);
       const suggest = trayC.querySelector(`[data-letter="${problem.suggest}"]`);
       if (suggest) bounceClass(suggest, 'anim-suggest', 2400);
       setTimeout(() => {
@@ -395,10 +394,9 @@
     blend.base = base;
     setStatus(`${capitalize(c.blend || c.sound)}... ${v.sound}... ${base}!`);
 
-    const finished = await audio().speakSequence(
+    const finished = await audio().readPhonics(
       [phonemePart(c, true), vPart(v), base],
       {
-        gap: 500,
         rate: 0.75,
         onStep: i => {
           clearHighlights();
@@ -409,13 +407,13 @@
             resultEl.classList.add('done', 'speaking');
             machine.classList.add('merged');
             bounceClass(resultEl, 'anim-pop', 600);
-            audio().playCelebration();
           }
         }
       }
     );
     if (!finished || blend.base !== base) return;
 
+    audio().playCelebration();
     blend.ready = true;
     blend.tone = D.tones[0];
     renderToneBar();
@@ -428,7 +426,7 @@
     if (word) {
       showPicture(base, word);
       markFound(base);
-      await audio().speakSequence([word.say], { rate: 0.9 });
+      if (audio().normalizeText(word.say) !== base && !await audio().readPhonics(word.say)) return;
     }
     if (blend.base === base && blend.tone === D.tones[0]) {
       setStatus(`🎉 ${capitalize(base)}! Bé chạm vào một dấu thanh bên dưới nhé!`);
@@ -458,7 +456,7 @@
   async function chooseTone(tone, btn) {
     if (!blend.ready) {
       audio().playBoing();
-      audio().speak('Con ghép tiếng trước, rồi mới chọn dấu nhé!');
+      audio().readPhonics('Con ghép tiếng trước, rồi mới chọn dấu nhé!');
       setStatus('Bé ghép phụ âm với nguyên âm trước, rồi mới chọn dấu nhé!');
       return;
     }
@@ -484,14 +482,17 @@
     const parts = [phonemePart(c, true), vPart(v), base];
     if (hasMark) parts.push(tonePart(tone), toned);
 
-    const finished = await audio().speakSequence(parts, {
-      gap: 450,
+    const finished = await audio().readPhonics(parts, {
       rate: 0.75,
       onStep: i => {
         clearHighlights();
         if (i === 0) slotC.classList.add('speaking');
         if (i === 1) slotV.classList.add('speaking');
-        if (i === 2 || i === 4) resultEl.classList.add('speaking');
+        if (i === 2 || i === 4) {
+          resultEl.textContent = i === 2 ? base : toned;
+          resultEl.classList.add('speaking');
+        }
+        if (i === 3 || i === -1) resultEl.textContent = toned;
         if (i === 3 && toneBtn) toneBtn.classList.add('speaking');
       }
     });
@@ -506,7 +507,7 @@
         blend.rewarded.add(toned);
         star(1);
       }
-      await audio().speakSequence([word.say], { rate: 0.9 });
+      if (audio().normalizeText(word.say) !== toned && !await audio().readPhonics(word.say)) return;
     }
     if (blend.base === base && blend.tone === tone) notify(base, toned, 'tone');
   }
@@ -515,13 +516,13 @@
     audio().playPop();
     if (blend.ready) spellCurrent();
     else if (blend.c && blend.v) tryBlend();
-    else audio().speak('Con kéo phụ âm và nguyên âm vào cỗ máy nhé!');
+    else audio().readPhonics('Con kéo phụ âm và nguyên âm vào cỗ máy nhé!');
   });
 
   btnBlendReset.addEventListener('click', () => {
     audio().playBoing();
     resetBlend();
-    audio().speak('Ghép tiếng mới cùng cô nào!');
+    audio().readPhonics('Ghép tiếng mới cùng cô nào!');
   });
 
   slotC.addEventListener('click', () => {
