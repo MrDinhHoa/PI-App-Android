@@ -188,7 +188,7 @@
       grid.append(btn);
     });
     areaEl.append(grid);
-    voyage.chart(grid);
+    voyage.chart(grid,lesson.id);
     setPrompt(scores.length===6?'Con đã hoàn thành cả 6 chương!':'Hoàn thành 5 bài để mở chương tiếp theo',['Con chọn bài muốn chơi nhé']);
   }
 
@@ -250,7 +250,7 @@
       }
       if(id==='toan10'){
         ex.type=i<6-level?'clockRead':'clockFind';
-        ex.options=numberOptions(ex.h,level<=2?2:3,1,12);
+        Object.assign(ex,window.mathLab.clockQuestion(level,i,ex.h));
       }
       if(id==='toan9'){
         ex.n=11+(i+level-1)%10;
@@ -516,12 +516,22 @@
         const wrap = el('div', 'ls-node-wrap');
         const node = el('button', 'ls-node');
         if (marks(lesson.id).length===6) node.classList.add('done');
-        node.append(el('span', 'ls-node-icon', lesson.icon), el('span', 'ls-node-num', String(i + 1)));
+        voyage.cover(node,lesson.id);
+        node.setAttribute('aria-label',lesson.title+' · Đã xong '+marks(lesson.id).length+' chương');
         node.addEventListener('click', () => onNodeClick(lesson, node));
-        wrap.append(node, el('div', 'ls-node-stars', 'Chương '+marks(lesson.id).length+'/6'), el('div', 'ls-node-title', lesson.title));
+        const meter=el('span','ls-node-stars');
+        for(let n=0;n<6;n++)meter.append(el('i',n<marks(lesson.id).length?'earned':''));
+        node.append(el('span','ls-node-title',lesson.title),meter);
+        wrap.append(node);
         path.appendChild(wrap);
       });
-      row.appendChild(path);
+      const arrow=(dir)=>{
+        const b=el('button','shelf-arrow',dir<0?'‹':'›');
+        b.setAttribute('aria-label',track.label+(dir<0?' phía trước':' tiếp theo'));
+        b.onclick=()=>path.scrollBy({left:dir*path.clientWidth*.82,behavior:'smooth'});
+        return b;
+      };
+      row.append(arrow(-1),path,arrow(1));
       tracksEl.appendChild(row);
     });
   }
@@ -623,7 +633,7 @@
     if(ex.type==='blocks')return '';
     if (ex.letter) return ex.letter;
     if (ex.quiz) return ex.quiz.full;
-    if (ex.h) return `${ex.h} giờ`;
+    if (ex.h) return window.mathLab.clockWords(ex.h);
     if (typeof ex.n === 'number') return String(ex.n);
     return '';
   }
@@ -741,7 +751,7 @@
     actions.append(btnPlay,btnMap,btnAgain);
     box.appendChild(actions);
     areaEl.appendChild(box);
-    if(!isReviewId(lesson.id))voyage.finish(areaEl,player.chapter,stars,getKey,replay);
+    if(!isReviewId(lesson.id))voyage.finish(areaEl,player.chapter,stars,getKey,replay,lesson.id);
 
     bannerEl.textContent = getKey ? `Bé được ${stars} ngôi sao và 1 chìa khóa!` : `Bé được ${stars} ngôi sao!`;
     window.addStar(stars);
@@ -1346,10 +1356,10 @@
     clockRead(ex, area) {
       area.appendChild(window.mathLab.clockSvg(ex.h, 'big'));
       area.appendChild(choiceRow(ex.options, v => {
-        const c = el('button', 'ls-card ls-word', `${v} giờ`);
+        const c = el('button', 'ls-card ls-word', String(v).includes(':')?v:v+' giờ');
         c.addEventListener('click', () => {
-          if (v === ex.h) correct(c, [numWord(ex.h), 'giờ']);
-          else wrong(c, ['Con nhìn kim ngắn chỉ vào số mấy nhé!']);
+          if (v === ex.h) correct(c, [window.mathLab.clockWords(ex.h)]);
+          else wrong(c, ['Con xem kim ngắn chỉ giờ và kim dài chỉ phút nhé!']);
         });
         return c;
       }));
@@ -1362,12 +1372,12 @@
         const c = el('button', 'ls-card ls-clock-card');
         c.appendChild(window.mathLab.clockSvg(v, 'small'));
         c.addEventListener('click', () => {
-          if (v === ex.h) correct(c, [numWord(ex.h), 'giờ']);
-          else wrong(c, ['Đồng hồ này chỉ', numWord(v), 'giờ', 'Con tìm đồng hồ chỉ', numWord(ex.h), 'giờ nhé!']);
+          if (v === ex.h) correct(c, [window.mathLab.clockWords(ex.h)]);
+          else wrong(c, ['Đồng hồ này chỉ', window.mathLab.clockWords(v), 'Con tìm đồng hồ chỉ', window.mathLab.clockWords(ex.h)+' nhé!']);
         });
         return c;
       }));
-      setPrompt(`Đồng hồ nào chỉ ${ex.h} giờ? 🕐`, ['Đồng hồ nào chỉ', numWord(ex.h), 'giờ?']);
+      setPrompt(`Đồng hồ nào chỉ ${String(ex.h).includes(':')?ex.h:ex.h+' giờ'}? 🕐`, ['Đồng hồ nào chỉ', window.mathLab.clockWords(ex.h)+'?']);
     },
 
     // Gộp số

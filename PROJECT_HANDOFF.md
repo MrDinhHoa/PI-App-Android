@@ -128,3 +128,7 @@ Sáu đảo trên biển cho Bài học và Làm toán. Ảnh icons/islands.png 
 
 ## v32 — Thuyền qua đảo
 js/voyage.js dùng đường SVG chung cho bản đồ và hoạt cảnh. Ví vẫn do từng bài quản lý. Đã kiểm tra ngoại tuyến, mở khóa, học lại và đảo cuối với chapters29, chapter25.
+
+## v33 — Trang chủ phiêu lưu
+20 thẻ bài tự chọn không đánh số. js/voyage.js dùng icons/worlds.png cho 5 chủ đề tính cả biển với islands.png. 40 bài luyện có các thứ tự chặng riêng. Kiểm thử docs/home33.test.cjs, chapters29, chapter25.
+Xem đồng hồ, Đồng hồ và Xem giờ dùng chung clockQuestion, clockWords, clockSvg với mốc 5 phút. Đã thử home33, chapters29, voice24.

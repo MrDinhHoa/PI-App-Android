@@ -339,20 +339,19 @@
       }
     },
 
-    // 5. Xem đồng hồ giờ đúng
+    // 5. Xem đồng hồ giờ và phút
     clock: {
       icon: '🕐', label: 'Đồng hồ',
       render(area) {
-        const h = randInt(1, 12);
-        const opts = numChoices(h, 1, 12, st.chapter<3?2:3);
-        const hint = ['Con nhìn kim ngắn chỉ vào số mấy nhé! Kim dài chỉ số mười hai là giờ đúng.'];
+        const {h,options:opts}=clockQuestion(st.chapter,st.clockStep,randInt(1,12));
+        const hint=['Con xem kim ngắn chỉ giờ và kim dài chỉ phút nhé!'];
         if (Math.random() < (6-st.chapter)/5) {
           // Nhìn 1 đồng hồ -> chọn giờ
           area.appendChild(clockSvg(h, 'big'));
           area.appendChild(choiceRow(opts, v => {
-            const b = el('button', 'mt-card mt-word', `${v} giờ`);
+            const b = el('button', 'mt-card mt-word', v);
             b.addEventListener('click', () => {
-              if (v === h) correct(b, [vnNum(h), 'giờ']);
+              if (v === h) correct(b, [clockWords(h)]);
               else wrong(b, hint);
             });
             return b;
@@ -364,12 +363,12 @@
             const b = el('button', 'mt-card mt-clock-card');
             b.appendChild(clockSvg(v, 'small'));
             b.addEventListener('click', () => {
-              if (v === h) correct(b, ['Đồng hồ này chỉ', vnNum(h), 'giờ']);
-              else wrong(b, ['Đồng hồ này chỉ', vnNum(v), 'giờ', ...hint]);
+              if (v === h) correct(b, ['Đồng hồ này chỉ', clockWords(h)]);
+              else wrong(b, ['Đồng hồ này chỉ', clockWords(v), ...hint]);
             });
             return b;
           }));
-          setPrompt(`Đồng hồ nào chỉ ${h} giờ? 🕐`, ['Đồng hồ nào chỉ', vnNum(h), 'giờ?']);
+          setPrompt(`Đồng hồ nào chỉ ${h}? 🕐`, ['Đồng hồ nào chỉ', clockWords(h)+'?']);
         }
       }
     },
@@ -410,7 +409,25 @@
   };
 
   // Đồng hồ SVG: kim ngắn chỉ giờ h, kim dài chỉ số 12
-  function clockSvg(h, size) {
+  function clockQuestion(level,step,hour){
+    const minutes=[[30,0,30,0,30],[45,15,30,45,15],[20,10,40,50,30],
+      [5,25,35,55,15],[55,5,45,25,40],[35,50,10,55,20]];
+    const m=minutes[level-1][step];
+    const h=step===0&&level<=3?[8,7,5][level-1]:hour;
+    const format=(hour,min)=>hour+':'+String(min).padStart(2,'0');
+    const answer=format(h,m);
+    const delta=[30,15,10,5,5,5][level-1];
+    const other=format(h,(m+delta)%60);
+    const third=level===6?format(h,(m+55)%60):format(h%12+1,m);
+    return {h:answer,options:shuffle([answer,other,third])};
+  }
+  function clockWords(time){
+    const [hour,m=0]=String(time).split(':').map(Number);
+    const mins=m<=20?vnNum(m):vnNum(Math.floor(m/10))+' mươi'+(m%10?' lăm':'');
+    return vnNum(hour)+' giờ'+(m?' '+mins+' phút':'');
+  }
+  function clockSvg(time, size) {
+    const [h,m=0]=String(time).split(':').map(Number);
     const ns = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(ns, 'svg');
     svg.setAttribute('viewBox', '0 0 200 200');
@@ -420,8 +437,11 @@
       const ang = (i * 30 - 90) * Math.PI / 180;
       html += `<text x="${100 + Math.cos(ang) * 70}" y="${100 + Math.sin(ang) * 70}" class="mt-clock-num">${i}</text>`;
     }
-    const ha = (h % 12) * 30;
-    html += `<line x1="100" y1="100" x2="100" y2="28" stroke="#4DABF7" stroke-width="6" stroke-linecap="round"/>`;
+    for(let i=0;i<60;i++){
+      html+=`<path d="M100 14v${i%5?3:6}" transform="rotate(${i*6} 100 100)" stroke="#50638c" stroke-width="${i%5?1:2.5}"/>`;
+    }
+    const ha = (h % 12) * 30+m/2;
+    html += `<line x1="100" y1="100" x2="100" y2="41" transform="rotate(${6*m} 100 100)" stroke="#1689de" stroke-width="6" stroke-linecap="round"/>`;
     html += `<line x1="100" y1="100" x2="100" y2="52" stroke="#E64A19" stroke-width="10" stroke-linecap="round" transform="rotate(${ha} 100 100)"/>`;
     html += '<circle cx="100" cy="100" r="8" fill="#5D4037"/>';
     svg.innerHTML = html;
@@ -467,7 +487,7 @@
     const mode=MODES[st.mode];
     MODES.practice.render(areaEl,st.mode==='practice'?null:{
       back:()=>selectMode('practice'),
-      render:(area,level)=>{st.chapter=level;mode.render(area)}
+      render:(area,level,step)=>{st.chapter=level;st.clockStep=step;mode.render(area)}
     });
   }
 
@@ -486,5 +506,5 @@
     playPrompt();
   }
 
-  window.mathLab = { enter, selectMode, st, MODES, vnNum, progress, clockSvg };
+  window.mathLab = { enter, selectMode, st, MODES, vnNum, progress, clockSvg, clockWords, clockQuestion };
 })();

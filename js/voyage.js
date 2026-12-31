@@ -5,8 +5,44 @@ window.voyage=(()=>{
     node.textContent=text;
     return node;
   };
-  function chart(grid,from){
+  // Stable destinations across the home card, chapter picker and celebration.
+  const covers={tv1:0,tv2:17,tv3:11,tv4:1,tv5:5,tv6:3,tv7:4,tv8:8,tv9:15,tv10:6,tv11:19,
+    blocks:-1,toan3:10,toan4:2,toan5:7,toan6:16,toan7:12,toan8:18,toan9:9,toan10:13};
+  const routes=[
+    [0,1,2,3,4,6],[5,6,9,7,8,19],[10,13,12,11,14,8],[15,16,17,18,19,4]
+  ];
+  const names=['Rừng kỳ thú','Miền núi cao','Vũ trụ','Xứ thần tiên'];
+  const vehicles=[21,20,22,23];
+  function theme(id='blocks'){
+    const code=[...id].reduce((n,c)=>(n*31+c.charCodeAt(0))>>>0,0);
+    const practice=id.startsWith('practice-')?Number(id.slice(9)):-1;
+    const scene=covers[id]??(practice>=0?(practice*7)%20:code%20);
+    const group=Math.floor(scene/5);
+    const list=routes[group]||[];
+    const start=list.indexOf(scene);
+    const stops=list.slice(start).concat(list.slice(0,start));
+    if(practice>=0){
+      const alternate=practice>=20?4:2;
+      [stops[1],stops[alternate]]=[stops[alternate],stops[1]];
+    }
+    return {group,scene,name:names[group]||'Biển xanh',vehicle:vehicles[group],
+      stops};
+  }
+  function sprite(node,n,prop){
+    node.style.setProperty(prop,(n%5*25)+'% '+[0,24.8,48.5,72.4,97.1][Math.floor(n/5)]+'%');
+  }
+  function cover(node,id){
+    const t=theme(id);
+    node.dataset.world=t.group;
+    if(t.scene>=0)sprite(node,t.scene,'--scene');
+    node.title=t.name;
+  }
+  function chart(grid,id,from){
     const islands=[...grid.querySelectorAll('button')];
+    const t=theme(id);
+    grid.dataset.world=t.group;
+    t.stops.forEach((n,i)=>sprite(islands[i],n,'--scene'));
+    if(t.vehicle!=null)sprite(grid,t.vehicle,'--vehicle');
     const index=from??islands.findIndex(b=>b.classList.contains('current'));
     const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
     svg.setAttribute('viewBox','0 0 1000 500');
@@ -39,9 +75,9 @@ window.voyage=(()=>{
     position(x-66,y+35);
     return {ship,path:routes[index],position};
   }
-  function finish(area,level,stars,key,replay){
+  function finish(area,level,stars,key,replay,id){
     const overlay=make('div','voyage-screen');
-    const title=make('strong','voyage-title','⛵  Hoàn thành chương '+level+'!');
+    const title=make('strong','voyage-title',theme(id).name+' · Xong chương '+level+'!');
     const grid=make('div','pi-group lesson-chapters voyage-map');
     const prize=make('div','voyage-prize');
     const skip=make('button','voyage-skip','Tiếp tục ›');
@@ -56,7 +92,7 @@ window.voyage=(()=>{
     });
     overlay.append(title,grid,prize,skip);
     area.append(overlay);
-    const {ship,path,position}=chart(grid,level-1);
+    const {ship,path,position}=chart(grid,id,level-1);
     const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
     function arrive(){
       if(!overlay.isConnected)return;
@@ -66,7 +102,7 @@ window.voyage=(()=>{
         target.append(make('span','open-lock','🔓'));
       }
       target.classList.add('arrived');
-      title.textContent=moving?'Mở khóa đảo '+(level+1)+'!':level===6?'🏆 Chinh phục cả 6 đảo!':'Giỏi quá, con đã hoàn thành chương '+level+'!';
+      title.textContent=moving?'Mở khóa chặng '+(level+1)+'!':level===6?'🏆 Chinh phục cả 6 chặng!':'Giỏi quá, con đã hoàn thành chương '+level+'!';
       for(const icon of [...Array(stars).fill('⭐'),...(key?['🔑']:[])]){
         const reward=make('span','voyage-token',icon);
         reward.style.animationDelay=prize.children.length*140+'ms';
@@ -91,5 +127,5 @@ window.voyage=(()=>{
     }
     requestAnimationFrame(tick);
   }
-  return {chart,finish};
+  return {chart,finish,cover};
 })();

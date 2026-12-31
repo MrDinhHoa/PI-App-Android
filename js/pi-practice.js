@@ -57,6 +57,10 @@ window.piPractice = function({el,randInt:R,pick,shuffle,st,progress,saveProgress
     b.onclick=()=>{if(!st.solved){audio().playPop();fn(b)}};
     return b;
   };
+  function journeyId(){
+    const index=Object.values(groups).flat().indexOf(topic);
+    return index<0?topic:'practice-'+index;
+  }
   function firstOpen(book){
     let n=1;
     while(n<6&&book[n]?.round)n++;
@@ -92,7 +96,7 @@ window.piPractice = function({el,randInt:R,pick,shuffle,st,progress,saveProgress
     const back=()=>{if(external){external.back();return}menu=true;view='play';nextQuestion()};
     const open=n=>{if(n>firstOpen(book))return;progress[stageKey]=n;view='play';saveProgress();nextQuestion()};
     if(view==='done'){
-      voyage.finish(area,level,3,chapter.gotKey,chapter.round>1);
+      voyage.finish(area,level,3,chapter.gotKey,chapter.round>1,journeyId());
       row('pi-task').textContent='🏆 '+topic+' · Hoàn thành chương '+level;
       row('pi-prize').textContent=chapter.gotKey?'+3 ⭐   +1 🔑':'+3 ⭐';
       row().append(button('‹ Các bài',back),button('Chọn chương',()=>{view='map';nextQuestion()}),
@@ -113,7 +117,7 @@ window.piPractice = function({el,randInt:R,pick,shuffle,st,progress,saveProgress
         b.append(el('small','',b.disabled?'Sau chương '+i:ch?.round&&!ch.step?'⭐ Đã xong':(ch?.step||0)+'/5 bài'));
         grid.append(b);
       });
-      voyage.chart(grid);
+      voyage.chart(grid,journeyId());
       setPrompt('Mỗi chương 5 bài · Quà hoàn thành 3 ⭐ và 1 🔑',['Con chọn bài muốn chơi nhé']);
       return;
     }
@@ -157,7 +161,7 @@ window.piPractice = function({el,randInt:R,pick,shuffle,st,progress,saveProgress
 
     if(external){
       st.onAnswer=(node,parts)=>win(node,null,parts);
-      external.render(area,level);
+      external.render(area,level,step);
       return;
     }
     function prompt(title,answer) {
@@ -321,14 +325,9 @@ window.piPractice = function({el,randInt:R,pick,shuffle,st,progress,saveProgress
         return choices([0,1,2].map(j=>days[(i+j)%7]),days[(i+1)%7]);
       }
       case 'Xem giờ':{
-        const h=cycle(1,12),half=advanced?(level===6?1:R(0,1)):0,clock=clockSvg(h,'big');
-        const hands=clock.querySelectorAll('line');
-        if(half){
-          hands[hands.length-2].setAttribute('y2',172);
-          hands[hands.length-1].setAttribute('transform','rotate('+(h*30+15)+' 100 100)');
-        }
-        prompt('Bây giờ là mấy giờ?');body.append(clock);
-        return choices([h+':00',h+':30',(h%12+1)+':00'],h+(half?':30':':00'));
+        const {h,options}=window.mathLab.clockQuestion(level,step,cycle(1,12));
+        prompt('Bây giờ là mấy giờ?');body.append(clockSvg(h,'big'));
+        return choices(options,h);
       }
       case 'Quy luật hình':{
         const seq=[[0,1],[0,1,1],[0,1,2],[0,0,1,2],[0,1,2,1],[0,1,2,3]][level-1].map(i=>fruit[i]);
