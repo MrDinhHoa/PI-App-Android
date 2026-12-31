@@ -1,4 +1,4 @@
-const CACHE_NAME = 'behocvui-v39';
+const CACHE_NAME = 'behocvui-v40';
 
 const CORE_ASSETS = [
   './icons/islands.png',
@@ -55,6 +55,9 @@ const CORE_ASSETS = [
   './js/minigame-more.js',
   './js/minigame-extra.js',
   './js/math-games.js',
+  './js/rally.js',
+  './js/robot.js',
+  './css/adventure.css',
   './css/math-games.css',
   './js/daily.js',
   './js/pi-ink.js',
@@ -313,6 +316,7 @@ self.addEventListener('install', (event) => {
     const voiceIndex = await cache.match('./audio/voice/index.json');
     // Từ minh họa và hướng dẫn trong Chữ cái, Ghép vần và Đánh vần.
     const required = new Set([
+      'bên phải','bên trái','phía trên','phía dưới','con thử lại cùng cô nhé',
       'số mấy', 'bằng mấy', 'chưa đúng rồi, con tính lại cùng cô nhé',
       'con được', 'kỷ lục mới! con giỏi quá', 'đúng rồi',
       'chào con! con chọn bài học cùng cô nhé',

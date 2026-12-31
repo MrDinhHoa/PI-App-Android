@@ -81,7 +81,7 @@
       const others=shuffle(range(3,tier?18:12).filter(n=>!q.pair.includes(n)));
       q.choices=shuffle([...q.pair,...others.slice(0,5-q.pair.length)]);
       q.terms=q.pair.length===2?['?','+','?','=',q.total]:['?','+','?','+','?','=',q.total];
-    }else{
+    }else if(game.id!=='rally'){
       const near=range(Math.max(10,q.answer-3),Math.min(30,q.answer+3)).filter(n=>n!==q.answer);
       q.choices=shuffle([q.answer,...shuffle(near).slice(0,2)]);
     }
@@ -106,7 +106,7 @@
   const stage=find('.mx-stage');
   const timer=makeTimer(find('.mg-timer-fill'),finish);
   let game, score, question, locked, pending, delay, chosen;
-  let rivalStart, raceFrame;
+  let rally;
   const available=()=>timer.active() && !locked;
   const speak=parts=>audio.speakSequence(parts.map(String),{preferRecorded:true,vietnameseOnly:true,gap:90});
   function say(){
@@ -128,8 +128,10 @@
   }
   function finish(expired=false){
     if(!timer.running)return;
+    cancelDrag();
     timer.stop();
-    cancelAnimationFrame(raceFrame);
+    rally?.destroy();
+    rally=null;
     clearTimeout(delay);
     pending=null;
     locked=true;
@@ -139,6 +141,7 @@
   }
   function resume(){
     timer.resume();
+    rally?.resume();
     if(pending){
       clearTimeout(delay);
       const action=pending;
@@ -159,7 +162,8 @@
     MG.showView('mathGames');
     timer.start();
     stage.className='mx-stage mx-'+game.id;
-    stage.innerHTML=game.id==='rally'?rallyScene():game.id==='goal'?goalScene():shopScene();
+    if(game.id==='rally')rally=createRally(stage,audio,answer,available);
+    else stage.innerHTML=game.id==='goal'?goalScene():shopScene();
     next();
   }
   const slots=()=>question.terms.map(t=>t==='?'?'<b class="mx-blank">?</b>':'<span>'+t+'</span>').join('');
@@ -168,13 +172,11 @@
     chosen=[];
     stage.classList.remove('mx-right','mx-wrong','mx-moving','mx-finish');
     find('.mx-formula').innerHTML=slots();
+    if(rally){rally.reset(score);say();return}
     const choices=find('.mx-choices');
     choices.replaceChildren();
-    if(game.id==='rally'){
-      if(score%4===0)resetRace();
-      hint('Chọn đúng để xe đỏ tiến lên');
-    }else if(game.id==='goal'){
-      hint('Chạm vào ô đúng để sút bóng');
+    if(game.id==='goal'){
+      hint('Vuốt bóng vào ô đúng');
     }else{
       hint('Chọn '+question.pair.length+' viên kem');
       find('.mx-customer').src='icons/pi26/'+['panda','pig-face','fox','rabbit-face','bear'][score%5]+'.png';
@@ -195,6 +197,65 @@
     say();
   }
   function hint(text){find('.mx-hint').textContent=text}
+  // Bé có thể vuốt bóng, kéo kem hoặc chạm nhanh như trước.
+  let drag, ignoreClick=false;
+  function cancelDrag(){
+    if(!drag)return;
+    drag.copy.remove();
+    drag.item.classList.remove('mx-held');
+    drag=null;
+    stage.classList.remove('mx-aim');
+  }
+  stage.addEventListener('click',e=>{
+    if(ignoreClick&&e.detail){e.stopImmediatePropagation();ignoreClick=false}
+  },true);
+  stage.onpointerdown=e=>{
+    ignoreClick=false;
+    const item=e.target.closest('.mx-ball, .mx-counter button:enabled');
+    if(!available()||!e.isPrimary||!item||drag)return;
+    const copy=item.cloneNode(true);
+    const rect=item.getBoundingClientRect();
+    copy.className=item.matches('.mx-ball')?'mx-floating':'mx-scoop mx-floating';
+    Object.assign(copy.style,{width:rect.width+'px',height:rect.height+'px',fontSize:getComputedStyle(item).fontSize});
+    copy.tabIndex=-1;
+    drag={item,copy,x:e.clientX,y:e.clientY,id:e.pointerId};
+    item.setPointerCapture(e.pointerId);
+  };
+  stage.onpointermove=e=>{
+    if(drag?.id!==e.pointerId || !available())return;
+    const {item,copy,x,y}=drag;
+    if(!copy.isConnected){
+      if(Math.hypot(e.clientX-x,e.clientY-y)<8)return;
+      stage.append(copy);
+      item.classList.add('mx-held');
+      stage.classList.add('mx-aim');
+      ignoreClick=true;
+    }
+    const r=stage.getBoundingClientRect();
+    copy.style.transform='translate('+(e.clientX-r.x)+'px,'+(e.clientY-r.y)+'px) translate(-50%,-50%)';
+  };
+  stage.onpointercancel=stage.onlostpointercapture=cancelDrag;
+  stage.onpointerup=e=>{
+    if(drag?.id!==e.pointerId)return;
+    const {item,copy,x,y}=drag;
+    const moved=copy.isConnected;
+    cancelDrag();
+    if(!available()||!moved)return;
+    if(game.id==='goal'){
+      const goal=find('.mx-net').getBoundingClientRect();
+      const rise=y-e.clientY;
+      if(rise<30)return;
+      const aim=x+(e.clientX-x)*Math.max(1,(y-goal.y-goal.height*.3)/rise);
+      const index=Math.max(0,Math.min(2,Math.floor(3*(aim-goal.x)/goal.width)));
+      const target=find('.mx-choices').children[index];
+      answer(Number(target.textContent),target,index);
+    }else{
+      const cone=find('.mx-cone').getBoundingClientRect();
+      const distance=Math.abs(e.clientX-(cone.left+cone.width/2));
+      if(e.clientY<cone.bottom+12&&distance<cone.width*.85)addScoop(Number(item.textContent),item);
+      else hint('Kéo viên kem lên ốc quế');
+    }
+  };
   function miss(button,reset){
     button.classList.add('missed');
     stage.classList.add('mx-wrong');
@@ -245,81 +306,19 @@
     }
     if(!ok){
       hint(game.id==='rally'?'Xe đỏ chờ con tính lại nhé!':'Thủ môn bắt được rồi!');
-      return miss(button,()=>hint(game.id==='rally'?'Chọn đúng để xe đỏ tiến lên':'Chạm vào ô đúng để sút bóng'));
+      return miss(button,()=>rally?rally.resetInput():hint('Vuốt bóng vào ô đúng'));
     }
     find('.mx-blank').textContent=value;
-    if(game.id==='rally')drive(button);
+    if(rally){
+      const step=score%4+1;
+      rally.drive(step);
+      motionSound(true);
+      win(button,step===4?2000:1200);
+    }
     else{
       hint('Vào rồi! +1');
       win(button,1150);
     }
-  }
-
-  // Mỗi vòng là bốn lần tăng tốc. Xe thỏ chạy theo thời gian thực còn lại của lượt.
-  function kart(driver,cls){
-    return `<div class="mx-kart ${cls}">
-      ${img(driver,'mx-driver')}
-      <svg viewBox="0 0 180 100" aria-hidden="true">
-        <ellipse cx="91" cy="92" rx="83" ry="6" fill="#111d483d"/>
-        <path d="M22 70L10 34H34L59 60H95L111 48L154 55Q172 57 175 78L164 86H20L9 76Z" fill="var(--dark)"/>
-        <path d="M5 36V29Q5 24 13 24H37Q44 24 44 30V36Z M11 67Q18 46 43 46L63 57H97L112 47L153 53Q170 54 175 74H11Z" fill="var(--paint)"/>
-        <path d="M14 29H38M65 61L96 61L113 51L147 56" fill="none" stroke="#fff9" stroke-linecap="round" stroke-width="4"/>
-        <path d="M143 73Q141 58 157 60Q168 60 171 68L168 73Z" fill="#fff8be"/>
-        <path d="M34 81H164" stroke="var(--dark)" stroke-width="8" stroke-linecap="round"/>
-        <path d="M60 76L103 71L115 60L81 66Z" fill="#ffe16c"/>
-        ${[42,132].map(x=>`<g class="mx-wheel">
-          <circle cx="${x}" cy="77" r="21" fill="#172443"/>
-          <circle cx="${x}" cy="76" r="15" fill="#627291"/>
-          <circle cx="${x}" cy="76" r="10" fill="#c9e0ff"/>
-          <path d="M${x-12} 76h24m-12 -12v24" stroke="#fff" stroke-width="4"/>
-          <circle cx="${x}" cy="76" r="6" fill="var(--dark)"/>
-        </g>`).join('')}
-      </svg>
-    </div>`;
-  }
-  function rallyScene(){
-    return `<div class="mx-circuit">
-      <svg class="mx-hills" viewBox="0 0 1000 160" preserveAspectRatio="none" aria-hidden="true">
-        <path fill="#bdebf2" d="M0 96Q95 -36 190 62T400 64T620 59T830 40T1000 54V160H0"/>
-        <path fill="#63c894" d="M0 83Q88 20 195 99Q225 35 422 99Q582 -12 691 91Q790 43 861 93L1000 49V160H0"/>
-        <path fill="#a4db59" d="M0 116Q208 61 394 111T784 108T1000 95V160H0"/>
-      </svg>
-      ${['cloud','cloud','sun','deciduous-tree','deciduous-tree','deciduous-tree'].map((name,i)=>img(name,'mx-land mx-land-'+i)).join('')}
-      <div class="mx-lap"></div><div class="mx-hint"></div>
-      <div class="mx-road"><div class="mx-line"></div><div class="mx-flag"></div>
-        ${kart('rabbit-face','mx-blue')}${kart('bear','mx-red')}
-      </div>
-    </div>
-    <div class="mx-console"><div class="mx-formula"></div><div class="mx-choices"></div></div>`;
-  }
-  function resetRace(){
-    cancelAnimationFrame(raceFrame);
-    rivalStart=null;
-    stage.dataset.sky=score/4%3;
-    find('.mx-lap').textContent='Vòng '+(1+score/4);
-    stage.classList.add('mx-start');
-    for(const car of view.querySelectorAll('.mx-kart'))car.style.left='10%';
-    void stage.offsetWidth;
-    stage.classList.remove('mx-start');
-  }
-  function race(){
-    if(!timer.running || game.id!=='rally')return;
-    const progress=Math.min(1,(rivalStart-timer.left)/30);
-    find('.mx-blue').style.left=(10+progress*80)+'%';
-    if(progress<1)raceFrame=requestAnimationFrame(race);
-  }
-  function drive(button){
-    motionSound(true);
-    if(rivalStart===null){rivalStart=timer.left;race()}
-    const step=score%4+1;
-    find('.mx-red').style.left=(10+step*20)+'%';
-    stage.classList.add('mx-moving');
-    if(step===4){
-      cancelAnimationFrame(raceFrame);
-      stage.classList.add('mx-finish');
-      hint(rivalStart-timer.left<30?'Về nhất! 🏆':'Về đích rồi! 🏁');
-    }else hint('Tăng tốc! +1');
-    win(button,step===4?1750:1050);
   }
 
   function goalScene(){
@@ -402,7 +401,7 @@
     cards.append(card);
     MG.register({
       card, start:()=>start(entry), isRunning:()=>game===entry&&timer.running,
-      pause:timer.pause, resume, stop:()=>finish()
+      pause(){cancelDrag();timer.pause();rally?.pause()}, resume, stop:()=>finish()
     });
   }
   lobby.querySelector('.mg-cards').prepend(cards);

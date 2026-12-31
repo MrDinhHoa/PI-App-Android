@@ -61,7 +61,7 @@ await pay.click();
 assert.equal(await p.locator('#mkScore').textContent(),'1');
 console.log('market ok');
 await p.locator('#mkStop').click();
-for(const k of ['web','spark','orbit']){
+for(const k of ['web','orbit']){
  await p.locator('#mgResultLobby').click();
  await p.locator('.mg-card.quest-'+k).click();
  const field=p.locator('.quest-field.quest-'+k);
@@ -70,7 +70,7 @@ for(const k of ['web','spark','orbit']){
  const hint=await field.locator('.quest-hint').textContent();
  const tiles=field.locator('button');
  const list=await tiles.allTextContents();
- const order=k==='web'?list.sort((a,b)=>a-b):k==='spark'?[String(hint.match(/\d+/g).map(Number).reduce((a,b)=>a+b))]:hint.split('   ')[1].split(' → ');
+ const order=k==='web'?list.sort((a,b)=>a-b):hint.split('   ')[1].split(' → ');
  if(k==='orbit')await p.waitForTimeout(3450);
  if(k==='web'){
    await tiles.filter({hasText:order[1]}).click();
@@ -103,7 +103,7 @@ const audit=await p.evaluate(async()=>{
  for(const url of urls){
    try{await ac.decodeAudioData(await (await fetch(url)).arrayBuffer())}catch{bad.push(url)}
  }
- const cached=await (await caches.open('behocvui-v39')).keys();
+ const cached=await (await caches.open('behocvui-v40')).keys();
  const island=cached.find(req=>req.url.endsWith('/icons/islands.png'));
  if(!island)throw Error('Missing cached island atlas');
  const atlas=new Image();atlas.src=island.url;await atlas.decode();

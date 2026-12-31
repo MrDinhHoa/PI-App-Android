@@ -639,7 +639,7 @@
 
   setupGame({ cardId: 'mgCardPaint', stopId: 'ptStop', timer: ptTimer, start: ptStart, end: ptEnd });
 
-  // Ba sân chơi dùng đồng hồ, ví và kỷ lục chung.
+  // Hai sân chơi dùng đồng hồ, ví và kỷ lục chung.
   function adventure(id,title,icon,kind) {
     const card=el('button','mg-card ready quest-'+kind);
     const bestKey='beHocVui.'+id+'Best.v1';
@@ -669,7 +669,7 @@
       scoreEl.textContent='⭐ '+score;
       const hero=illustrated(el('div','quest-hero'),icon);
       if(kind==='web'){hero.replaceChildren();hero.classList.add('silk-guide')}
-      else hero.append(picture({web:'🕸️',spark:'⚡',orbit:'🤖'}[kind]));
+      else hero.append(picture({web:'🕸️',orbit:'🤖'}[kind]));
       const say=parts=>audio().speakSequence(parts,{gap:85,rate:0.9});
       function announce(parts){
         replay.onclick=()=>{if(timer.active()&&!locked) say(parts)};
@@ -686,7 +686,7 @@
         hint.textContent='✨ Giỏi quá!';
         hero.classList.add('jump');
         celebrate();
-        const praise={web:'Con cứu được gà con rồi',spark:'Sóc đã đầy năng lượng rồi',orbit:'Mèo Máy đến nơi rồi'};
+        const praise={web:'Con cứu được gà con rồi',orbit:'Mèo Máy đến nơi rồi'};
         const flight=kind==='web'?new Promise(resolve=>setTimeout(resolve,2100)):Promise.resolve();
         Promise.all([flight,say([praise[kind]])]).then(()=>later(round,250));
       }
@@ -696,7 +696,7 @@
         b.onclick=()=>{if(timer.active()&&!locked&&turn===token)fn(b)};
         board.append(b);return b;
       }
-      function miss(b){bounce(b,'anim-shake');audio().playBoing();if(kind!=='orbit')say([kind==='web'?'Con tìm số tiếp theo nhé':'Con tính lại cùng cô nhé'])}
+      function miss(b){bounce(b,'anim-shake');audio().playBoing();if(kind==='web')say(['Con tìm số tiếp theo nhé'])}
       if(kind==='web'){
         const length=Math.min(8,4+Math.floor(score/2));
         const start=randInt(1,Math.min(90,1+score*3));
@@ -739,21 +739,6 @@
           node.style.left=x+'%';node.style.top=y+'%';
         });
 
-      }else if(kind==='spark'){
-        const x=randInt(1,Math.min(10,3+score)),y=randInt(1,5);
-        const minus=score>=2&&Math.random()<.5;
-        const target=minus?x:x+y;
-        hint.textContent='Nạp điện ⚡ '+(minus?(x+y)+' − '+y:x+' + '+y)+' = ?';
-        announce([...(score===0?['Con tính rồi chạm vào đáp án để giúp bạn Sóc nhé']:[]),String(minus?x+y:x),minus?'trừ':'cộng',String(y),'bằng mấy']);
-        const pool=Array.from({length:7},(_,i)=>target+i-3).filter(v=>v>=0&&v!==target);
-        shuffle([target,...shuffle(pool).slice(0,3)]).forEach(v=>{
-          const b=tile(v,node=>{
-            if(v!==target)return miss(node);
-            node.classList.add('lit');field.classList.add('charged');later(()=>field.classList.remove('charged'),850);success();
-          });
-          b.style.animationDelay=(-Math.random()*3)+'s';
-        });
-        field.classList.remove('charged');
       }else{
         const icons=shuffle(['🌙','🪐','🚀','🌟','☀️','🤖']);
         const route=shuffle(icons).slice(0,Math.min(5,2+Math.floor(score/2)));
@@ -788,7 +773,6 @@
       pause(){timer.pause()},resume(){timer.resume();round()},isRunning:()=>timer.running,stop:end});
   }
   adventure('silk','Gỡ Tơ Cứu Gà','🕷️','web');
-  adventure('charge','Sóc Sấm Nạp Điện','🐿️','spark');
   adventure('orbit','Mèo Máy Du Hành','🐱','orbit');
 
   window.minigameMore = { rs, mk, pt, rsTimer, mkTimer, ptTimer, PT_PICTURES, helpers: { makeTimer, setupGame, GAME_SECONDS } };

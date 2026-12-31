@@ -164,3 +164,9 @@ Chrome ngoại tuyến đã kiểm tra 40 chữ và phụ âm ghép, 18 vần, 1
 - Sau mỗi bốn điểm, tăng độ khó đến mức 3. Đua xe bắt đầu bằng cộng qua 10, sau đó cộng đến 30. Xe đỏ chỉ tiến khi đúng. Bốn câu đúng đi hết một vòng. Xe thỏ bắt đầu sau đáp án đúng đầu tiên, đi hết vòng trong 30 giây theo đồng hồ của trò chơi. Sút bóng bắt đầu bằng phép trừ, tăng lên trừ qua chục. Cả hai trò luân phiên tìm số thiếu và tính hai bước ở mức 3. Kết quả cần chọn đều lớn hơn 10.
 - Tiệm kem cho chọn hai hoặc ba viên trong năm viên khác nhau, có thể bỏ viên vừa chọn. Mọi tổ hợp có đủ số viên và đúng tổng đều hợp lệ. Sau khi chạm sai vẫn giữ đề để bé thử lại.
 - Bộ nhớ đệm v39 bổ sung hai tệp giao diện và lưu trước lời chào cùng lời nhắc. docs/games39.test.cjs chơi ngoại tuyến 11 lượt đúng mỗi trò, thử sai, bấm lặp, tạm dừng, hoàn tác, đổi kích thước, nghe đề và tăng tốc đồng hồ kiểm tra hết giờ, trả về sảnh, điểm cao. Đã thử thêm tabs35, math38, phonics37, chapter25 và kiểm tra số học 100 vòng tạo đề. Chưa kiểm tra trực tiếp trên máy Android của Pi.
+
+## v40 — Sân chơi tương tác
+
+- Thay Sóc Sấm bằng Robot tìm kho báu. Đặt Robot cạnh Đua xe ở đầu danh sách. Giữ kỷ lục cũ trên máy, trò mới có kỷ lục riêng. Nút loa gợi ý bước đầu nếu chưa vẽ, đọc chuỗi hướng nếu đã có đường đi.
+- Đua xe có ba đối thủ, sáu khung cảnh và sáu đường vòng. Thay ba lựa chọn bằng cần số, nút Ga và tùy chọn viết tay. Sút bóng nhận thao tác vuốt và Tiệm kem nhận kéo thả.
+- Đã thử ngoại tuyến trên Chrome qua năm màn Robot, hai chìa khóa, ba vòng đua đầu, mất và lấy lại tiêu điểm, viết hai chữ số, kéo cần, kéo kem, sút bóng, kết thúc và lưu kỷ lục. Xem thử cả sáu cảnh đua. Các bài kiểm tra tabs35, chapter25, phonics37 cũng đạt. Chưa thử trên thiết bị Android thật của Pi. Dùng giọng có sẵn và hiệu ứng của app, không phát sinh chi phí tạo giọng.
