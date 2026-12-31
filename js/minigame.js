@@ -43,10 +43,10 @@
     return e;
   }
   function loadBest(key = BEST_KEY) {
-    try { return +localStorage.getItem(key) || 0; } catch (e) { return 0; }
+    try { return +window.profiles.storage.getItem(key) || 0; } catch (e) { return 0; }
   }
   function saveBest(v, key = BEST_KEY) {
-    try { localStorage.setItem(key, String(v)); } catch (e) { /* ignore */ }
+    try { window.profiles.storage.setItem(key, String(v)); } catch (e) { /* ignore */ }
   }
   const shuffle = a => {
     const b = [...a];
@@ -77,7 +77,9 @@
   const countdownEl = document.getElementById('mgCountdown');
 
   // Mỗi màn hình trong tab Trò Chơi có data-view (lobby, play, memory, result, rescue, market, paint)
+  let resultTimer;
   function showView(name) {
+    clearTimeout(resultTimer);
     section.querySelectorAll(':scope > [data-view]').forEach(v => v.classList.toggle('is-hidden', v.dataset.view !== name));
     if (name === 'lobby') refreshBest();
   }
@@ -418,7 +420,7 @@
   }
 
   // Màn hình kết quả dùng chung cho các trò chơi
-  function showResult({ score, bestKey, icon, unit, verb }) {
+  function showResult({ score, bestKey, icon, unit, verb, autoReturn = false }) {
     const best = loadBest(bestKey);
     const isRecord = score > best;
     if (isRecord) saveBest(score, bestKey);
@@ -429,6 +431,12 @@
       ? `🏅 Kỷ lục mới: ${score} ${unit}!`
       : `🏅 Kỷ lục: ${Math.max(best, score)} ${unit}`;
     showView('result');
+    if(autoReturn){
+      resultTimer=setTimeout(()=>{
+        if(sectionActive()) audio().stopAll();
+        showView('lobby');
+      },4800);
+    }
     window.dispatchEvent(new CustomEvent('behocvui:game-finished')); // daily.js: bước "Chơi game"
     audio().playCelebration();
     if (window.spawnConfetti) window.spawnConfetti();
@@ -437,7 +445,7 @@
       String(score),
       `${unit}!`,
       isRecord ? 'Kỷ lục mới! Con giỏi quá!' : 'Con giỏi quá!',
-      'Mắt con cần nghỉ một chút. Con học bài tiếp để nhận chìa khóa nhé!'
+      ...(autoReturn ? [] : ['Mắt con cần nghỉ một chút. Con học bài tiếp để nhận chìa khóa nhé!'])
     ], { gap: 220, rate: 0.9 });
   }
 

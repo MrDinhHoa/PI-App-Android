@@ -21,10 +21,10 @@
   const freshSteps = () => ({ lesson: false, review: false, game: false });
   let data = { day: '', lessonId: null, replay: false, steps: freshSteps(), rewarded: false, celebrate: false, history: {} };
   try {
-    const saved = JSON.parse(localStorage.getItem(STORE_KEY));
+    const saved = JSON.parse(window.profiles.storage.getItem(STORE_KEY));
     if (saved) data = { ...data, ...saved, steps: { ...freshSteps(), ...(saved.steps || {}) }, history: saved.history || {} };
   } catch (e) { /* ignore */ }
-  const save = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(data)); } catch (e) { /* ignore */ } };
+  const save = () => { try { window.profiles.storage.setItem(STORE_KEY, JSON.stringify(data)); } catch (e) { /* ignore */ } };
 
   // Chọn bài cho hôm nay: bài tiếp theo của track có tỉ lệ hoàn thành thấp hơn
   // (bằng nhau thì xen kẽ theo ngày); học hết rồi thì học lại bài ít sao nhất.

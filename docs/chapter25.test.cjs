@@ -40,7 +40,9 @@ for(let i=0;i<5;i++){
 }
 assert.equal(seen.size,5);
 assert.deepEqual(await wallet(),[before[0]+3,before[1]+1]);
-console.log('reward',await wallet(),await task.textContent());
+await p.waitForSelector('#mtArea .voyage-screen',{state:'detached',timeout:7000});
+assert.equal(await p.locator('#mtArea .lesson-chapters button:enabled').count(),2);
+console.log('reward and return to map',await wallet());
 await p.evaluate(()=>{
 wallet.addKeys(4);
 document.querySelector('[data-tab=games]').click();
@@ -101,7 +103,7 @@ const audit=await p.evaluate(async()=>{
  for(const url of urls){
    try{await ac.decodeAudioData(await (await fetch(url)).arrayBuffer())}catch{bad.push(url)}
  }
- const cached=await (await caches.open('behocvui-v37')).keys();
+ const cached=await (await caches.open('behocvui-v38')).keys();
  const island=cached.find(req=>req.url.endsWith('/icons/islands.png'));
  if(!island)throw Error('Missing cached island atlas');
  const atlas=new Image();atlas.src=island.url;await atlas.decode();

@@ -47,10 +47,10 @@
   // ==================== PROGRESS (localStorage, optional) ====================
   const STORE_KEY = 'beHocVui.lessons.v1';
   function loadProgress() {
-    try { return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch (e) { return {}; }
+    try { return JSON.parse(window.profiles.storage.getItem(STORE_KEY)) || {}; } catch (e) { return {}; }
   }
   function saveProgress() {
-    try { localStorage.setItem(STORE_KEY, JSON.stringify(progress)); } catch (e) { /* private mode */ }
+    try { window.profiles.storage.setItem(STORE_KEY, JSON.stringify(progress)); } catch (e) { /* private mode */ }
   }
   let progress = loadProgress();
 
@@ -71,8 +71,8 @@
     return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
   }
   let srs = {};
-  try { srs = JSON.parse(localStorage.getItem(SRS_KEY)) || {}; } catch (e) { srs = {}; }
-  const saveSrs = () => { try { localStorage.setItem(SRS_KEY, JSON.stringify(srs)); } catch (e) { /* ignore */ } };
+  try { srs = JSON.parse(window.profiles.storage.getItem(SRS_KEY)) || {}; } catch (e) { srs = {}; }
+  const saveSrs = () => { try { window.profiles.storage.setItem(SRS_KEY, JSON.stringify(srs)); } catch (e) { /* ignore */ } };
 
   function srsRecord(lessonId, ex, ok) {
     if (!lessonId || isReviewId(lessonId) || !lessonById(lessonId)) return;
@@ -164,7 +164,8 @@
     return saved?.chapters || (saved?.stars?[saved.stars]:[]);
   }
   const unlocked=id=>Math.min(6,marks(id).length+1);
-  function chooseChapter(lesson){
+  function chooseChapter(lesson,afterLesson=false){
+    player.solved=false;
     player.introOnce=null;
     player.token++;
     player.lesson=null;player.prompt=null;
@@ -190,7 +191,11 @@
     });
     areaEl.append(grid);
     voyage.chart(grid,lesson.id);
-    setPrompt(scores.length===6?'Con đã hoàn thành cả 6 chương!':'Hoàn thành 5 bài để mở chương tiếp theo',['Con chọn bài muốn chơi nhé']);
+    const caption=scores.length===6?'Con đã hoàn thành cả 6 chương!':'Hoàn thành 5 bài để mở chương tiếp theo';
+    if(afterLesson){
+      bannerEl.textContent=caption;
+      player.prompt={text:caption,voice:['Con chọn bài muốn chơi nhé']};
+    }else setPrompt(caption,['Con chọn bài muốn chơi nhé']);
   }
 
   function clockSet(level=1){
@@ -609,7 +614,7 @@
   }
 
   const phonicsExercises = new Set(['pickLetter','pickInitial','pickSyllable','pictureWord',
-    'pickRhyme','findRhymeWord','completeRhyme','traceLetter']);
+    'pickRhyme','findRhymeWord','completeRhyme','traceLetter','readWord','sentence','story']);
   function readExercise(parts, options) {
     const ex = player.exercises[player.idx];
     return phonicsExercises.has(ex?.type) ? audio().readPhonics(parts) : audio().speakSequence(parts, options);
@@ -729,6 +734,21 @@
     }
     // Phụ huynh có thể tắt chìa khóa khi học lại / ôn tập, hoặc giới hạn số chìa mỗi ngày
     const getKey = !window.parentLog || window.parentLog.canAwardKey(replay);
+    if (!isReviewId(lesson.id)) {
+      const level=player.chapter;
+      window.dailyPlan?.lessonFinished(lesson.id);
+      window.addStar(stars);
+      if(getKey){window.wallet.addKeys(1);window.parentLog?.keyAwarded()}
+      // Hiện sẵn bản đồ mới bên dưới hoạt cảnh, cả khi học lại hoặc đã xong đảo cuối.
+      chooseChapter(lesson,true);
+      voyage.finish(areaEl,level,stars,getKey,replay,lesson.id);
+      audio().playCelebration();
+      const reward = getKey
+        ? 'Hoàn thành bài học rồi! Cô tặng con '+['','một','hai','ba'][stars]+' ngôi sao và một chìa khóa!'
+        : 'Con giỏi quá!';
+      audio().speakSequence([reward],{preferRecorded:true,vietnameseOnly:true});
+      return;
+    }
     player.prompt = null;
     renderDots();
 
@@ -766,15 +786,9 @@
     btnMap.addEventListener('click', () => { audio().playPop(); exitLesson(); });
     const btnAgain = el('button', 'action-btn big secondary', '🔁 Học lại');
     btnAgain.addEventListener('click', () => { audio().playPop(); startLesson(lesson,player.chapter); });
-    if(!isReviewId(lesson.id)&&player.chapter<6){
-      const nextChapter=el('button','action-btn big play','Chương '+(player.chapter+1)+' ›');
-      nextChapter.onclick=()=>startLesson(lesson,player.chapter+1);
-      actions.append(nextChapter);
-    }
     actions.append(btnPlay,btnMap,btnAgain);
     box.appendChild(actions);
     areaEl.appendChild(box);
-    if(!isReviewId(lesson.id))voyage.finish(areaEl,player.chapter,stars,getKey,replay,lesson.id);
 
     bannerEl.textContent = getKey ? `Bé được ${stars} ngôi sao và 1 chìa khóa!` : `Bé được ${stars} ngôi sao!`;
     window.addStar(stars);
@@ -792,7 +806,7 @@
   }
 
   btnHome.addEventListener('click', () => { audio().playPop(); exitLesson(); audio().speak('Chào con! Con chọn bài học cùng cô nhé!'); });
-  btnReplay.addEventListener('click', () => { audio().playPop(); playPrompt(); });
+  btnReplay.addEventListener('click', () => { if (!player.solved) { audio().playPop(); playPrompt(); } });
 
   // ==================== EXERCISE RENDERERS ====================
   function choiceRow(items, makeCard) {
@@ -803,7 +817,7 @@
 
   function bigSpeaker() {
     const b = el('button', 'ls-speaker', '🔊');
-    b.addEventListener('click', () => { audio().playPop(); playPrompt(); });
+    b.addEventListener('click', () => { if (!player.solved) { audio().playPop(); playPrompt(); } });
     return b;
   }
 
@@ -959,9 +973,10 @@
         const chip = el('button', 'ls-syl');
         chip.append(el('span', 'ls-syl-text', syl), el('span', 'ls-syl-icon', '🔊'));
         chip.addEventListener('click', () => {
+          if (player.solved) return;
           audio().playPop();
-          audio().speakSequence(P.spellParts(syl), {
-            gap: 400, rate: 0.75,
+          audio().readPhonics(P.spellParts(syl), {
+            rate: 0.75,
             onStep: i => chip.classList.toggle('speaking', i >= 0)
           }).then(() => chip.classList.remove('speaking'));
         });
@@ -973,7 +988,7 @@
         else wrong(c, ['Chưa đúng rồi, con chạm vào chữ để nghe cô đánh vần nhé!']);
       })));
       setPrompt('Bé đọc từ này rồi chọn hình đúng nhé! (Chạm vào chữ để nghe đánh vần)',
-        ['Con đọc từ này rồi chọn hình đúng nhé!']);
+        ['Con đọc từ này rồi chọn hình đúng nhé!',ex.target.text]);
     },
 
     // Đọc câu: karaoke -> bé chạm từng chữ trái sang phải -> chọn hình
@@ -999,8 +1014,8 @@
       }
 
       async function karaoke() {
-        const ok = await audio().speakSequence(words.map(w => w.toLowerCase()), {
-          gap: 220, rate: 0.8,
+        const ok = await audio().readPhonics([ex.target.text], {
+          cueMs: ex.target.cueMs, rate: 0.8,
           onStep: i => spans.forEach((s, j) => {
             s.classList.toggle('karaoke-on', j === i);
             if (j === i) bounce(s, 'anim-jump', 500);
@@ -1011,19 +1026,19 @@
         phase = 'tap';
         markNext();
         bannerEl.textContent = 'Giờ bé chạm từng chữ, từ trái sang phải nhé! 👉';
-        audio().speakSequence(['Giờ con chạm từng chữ từ trái sang phải nhé!'], { rate: 0.9 });
+        audio().readPhonics(['Giờ con chạm từng chữ từ trái sang phải nhé!'], { rate: 0.9 });
       }
 
       function onWordTap(i, span) {
-        if (phase === 'listen') return;
+        if (phase === 'listen' || player.solved) return;
         if (phase === 'pick') {
-          audio().speakSequence([words[i].toLowerCase()], { rate: 0.8 });
+          audio().readPhonics([words[i].toLowerCase()], { rate: 0.8 });
           return;
         }
         if (i !== expected) {
           audio().playBoing();
           bounce(spans[expected], 'anim-jump', 500);
-          audio().speakSequence(['Con đọc lần lượt từ bên trái sang nhé!'], { rate: 0.9 });
+          audio().readPhonics(['Con đọc lần lượt từ bên trái sang nhé!'], { rate: 0.9 });
           return;
         }
         audio().playPop();
@@ -1032,7 +1047,7 @@
         expected++;
         if (expected < words.length) {
           markNext();
-          audio().speakSequence([words[i].toLowerCase()], { rate: 0.8 });
+          audio().readPhonics([words[i].toLowerCase()], { rate: 0.8 });
           return;
         }
         phase = 'pick';
@@ -1043,7 +1058,7 @@
         })));
         picRow.classList.remove('ls-hidden-row');
         bannerEl.textContent = 'Câu này nói về hình nào? Bé chọn nhé!';
-        audio().speakSequence([words[i].toLowerCase(), 'Câu này nói về hình nào? Con chọn nhé!'], { gap: 220, rate: 0.85 });
+        audio().readPhonics([words[i].toLowerCase(), 'Câu này nói về hình nào? Con chọn nhé!']);
       }
 
       setPrompt('Bé nghe cô đọc câu nhé! 👂', [], () => karaoke());
@@ -1319,9 +1334,15 @@
       box.appendChild(el('div', 'ls-story-scene', s.scene));
       const lines = el('div', 'ls-story-lines');
       lines.appendChild(el('div', 'ls-story-title', s.title));
-      const spans = s.sentences.map(t => {
+      let reading = 0;
+      const highlight = i => spans.forEach((x, j) => x.classList.toggle('karaoke-on', j === i));
+      const spans = s.sentences.map((t, index) => {
         const b = el('button', 'ls-story-line', t);
-        b.addEventListener('click', () => { audio().playPop(); audio().speakSequence([t], { rate: 0.8 }); });
+        b.addEventListener('click', () => {
+          if (player.solved) return;
+          audio().playPop();
+          read(index, !ask.classList.contains('ls-hidden-row'));
+        });
         lines.appendChild(b);
         return b;
       });
@@ -1329,25 +1350,36 @@
       area.appendChild(box);
 
       const ask = el('div', 'ls-story-ask ls-hidden-row');
-      ask.appendChild(el('div', 'ls-story-q', `❓ ${s.question}`));
+      const question = el('button', 'ls-story-q', '🔊 ' + s.question);
+      question.addEventListener('click', () => {
+        if (player.solved) return;
+        reading++;
+        highlight(-1);
+        audio().readPhonics(s.question);
+      });
+      ask.appendChild(question);
       ask.appendChild(choiceRow(shuffle(s.options), o => {
         const c = el('button', 'ls-card ls-story-opt');
         c.append(el('span', 'ls-story-opt-pic', o.emoji), el('span', 'ls-story-opt-text', o.text));
         c.addEventListener('click', () => {
           if (o === s.options[0]) correct(c, [o.text]);
-          else wrong(c, ['Chưa đúng rồi! Con nghe lại câu chuyện cùng cô nhé!']);
+          else wrong(c, ['Chưa đúng rồi, con thử lại cùng cô nhé!', s.question]);
         });
         return c;
       }));
       area.appendChild(ask);
 
-      async function read() {
-        await audio().speakSequence([...s.sentences, s.question], {
-          gap: 500, rate: 0.82,
-          onStep: i => spans.forEach((x, j) => x.classList.toggle('karaoke-on', j === i))
+      async function read(from = 0, oneLine = false) {
+        const turn = ++reading;
+        highlight(-1);
+        const parts = oneLine ? [s.sentences[from]] : [...s.sentences.slice(from), s.question];
+        const ok = await audio().readPhonics(parts, {
+          rate: 0.82,
+          onStep: i => highlight(i < 0 ? -1 : from + i)
         });
-        spans.forEach(x => x.classList.remove('karaoke-on'));
-        if (token !== player.token) return;
+        if (turn !== reading) return;
+        highlight(-1);
+        if (!ok || oneLine || token !== player.token || !area.contains(box) || player.solved) return;
         ask.classList.remove('ls-hidden-row');
         bannerEl.textContent = `${s.question} Bé chọn hình nhé!`;
       }
@@ -1447,24 +1479,18 @@
     // Tách số
     splitNumbers(ex, area) {
       const { total, part, remain, item } = ex;
-      const wrap = el('div', 'ls-split-wrap');
+      const wrap = el('div', 'ls-calc-row');
 
       const topGrp = groupBox(total, item.emoji, 'side');
       topGrp.appendChild(el('div', 'ls-group-num', `Có tất cả ${total}`));
-      wrap.appendChild(topGrp);
-
-      const branchRow = el('div', 'ls-split-branches');
       const b1 = groupBox(part, item.emoji, 'side');
       b1.appendChild(el('div', 'ls-group-num', `Bớt ${part}`));
-
-      const arrow = el('div', 'ls-calc-sym', '➡️');
 
       const b2 = el('div', 'ls-split-slot-grp');
       const slot = el('div', 'ls-calc-slot', '?');
       b2.append(slot, el('div', 'ls-group-num', 'Còn lại'));
 
-      branchRow.append(b1, arrow, b2);
-      wrap.appendChild(branchRow);
+      wrap.append(topGrp, el('div', 'ls-calc-sym', '−'), b1, el('div', 'ls-calc-sym', '='), b2);
       area.appendChild(wrap);
 
       const opts = numberOptions(remain, 3, 1, 10);

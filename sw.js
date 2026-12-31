@@ -1,4 +1,4 @@
-const CACHE_NAME = 'behocvui-v37';
+const CACHE_NAME = 'behocvui-v38';
 
 const CORE_ASSETS = [
   './icons/islands.png',
@@ -39,6 +39,7 @@ const CORE_ASSETS = [
   './manifest.json',
   './css/style.css',
   './js/profiles.js',
+  './js/accounts.js',
   './js/audio.js',
   './js/wallet.js',
   './js/parent.js',
@@ -310,6 +311,48 @@ self.addEventListener('install', (event) => {
     const voiceIndex = await cache.match('./audio/voice/index.json');
     // Từ minh họa và hướng dẫn trong Chữ cái, Ghép vần và Đánh vần.
     const required = new Set([
+      // Tập đọc, gồm câu hỏi, câu truyện, lời phản hồi và từ minh họa.
+      "ai dạy bé bơi", "ai trồng rau trong vườn", "ba con",
+      "be be", "bà bế em bé", "bài bốn. đọc từ. con chạm vào chữ để nghe cô đánh vần nhé",
+      "bài mười một. đọc hiểu. con nghe cô đọc truyện rồi trả lời câu hỏi nhé", "bài năm. đọc câu. con đọc cùng cô nhé", "bánh kem",
+      "bé cầm ô đi học", "bé giúp mẹ xách giỏ", "bé rất yêu mèo con",
+      "bé rửa tay", "bé thổi nến", "bé tô màu",
+      "bé tưới nước cho rau", "bé xây lâu đài cát", "bé đi ngủ",
+      "bé đi nhà trẻ", "bé đi xe đạp", "bé đá bóng",
+      "bé đọc sách", "bò ơ bò", "bạn thỏ",
+      "bắt chuột", "bố dạy bé bơi", "bố mua bánh kem",
+      "bố mua gì cho bé", "bố đọc báo", "cam và cá",
+      "chim hót líu lo", "chuối chín vàng", "chuối và trứng",
+      "chùm nho ngọt lịm", "chú gà gáy vang", "chú voi to quá",
+      "chưa đúng rồi, con chạm vào chữ để nghe cô đánh vần nhé", "chưa đúng rồi, con đọc lại câu và chọn hình nhé", "con bò ăn cỏ",
+      "con cua", "con cá bơi", "con khỉ ăn chuối",
+      "con mèo", "con mèo trèo cây", "con ong",
+      "con thỏ ăn cà rốt", "con voi", "con đọc lần lượt từ bên trái sang nhé",
+      "con đọc từ này rồi chọn hình đúng nhé", "cua bò ngang", "cà rốt",
+      "cá bơi tung tăng", "cái kéo cắt giấy", "cái mũ che nắng",
+      "cái nơ xinh quá", "cái ô che mưa", "câu này nói về hình nào? con chọn nhé",
+      "cây dừa", "cây dừa cao vút", "cầu vồng",
+      "cầu vồng bảy màu", "dưa hấu", "dưa hấu đỏ mọng",
+      "giờ con chạm từng chữ từ trái sang phải nhé", "gà con kêu chiếp chiếp", "gà mẹ có mấy gà con",
+      "gà mẹ có năm gà con", "gà mẹ dẫn con đi kiếm mồi", "gâu gâu",
+      "gấu bông", "gấu thích ăn mật ong", "hai con",
+      "hoa thơm quá", "hè này cả nhà đi biển", "hí hí",
+      "hôm nay là sinh nhật bé", "hổ kêu gừ gừ", "khỉ leo cây giỏi quá",
+      "lá cờ bay phấp phới", "meo meo", "máy bay bay cao",
+      "mèo con", "mèo con thích bắt chuột", "mèo con thích làm gì",
+      "mẹ mua cam và cá", "mẹ mua gì", "mẹ mua quả cam",
+      "mẹ nấu cơm", "mẹ đi chợ", "ngôi nhà của bé",
+      "ngôi sao lấp lánh", "nhà bé có mèo con", "năm con",
+      "ong bay vo ve", "quả cam vàng ươm", "quả lê mát quá",
+      "quả nho", "quả táo đỏ, ngon quá", "rau lớn nhanh quá",
+      "rùa bò chầm chậm", "thỏ con có đôi tai dài", "thỏ nhảy rất nhanh",
+      "thỏ nhảy tung tăng", "thỏ thích ăn cà rốt", "thỏ thích ăn gì",
+      "trời mưa to", "trời mưa, bé cầm gì đi học", "tàu hỏa",
+      "tàu hỏa xình xịch", "táo và cà rốt", "xe đạp",
+      "ò ó o", "ô tô", "ô tô chạy bon bon",
+      "ông trồng rau trong vườn", "ông tưới cây", "ăn chuối",
+      "đá bóng", "đôi giày của bé", "ếch kêu ộp ộp",
+      "ủn ỉn, ủn ỉn",
       'có dấu gì', 'chưa đúng rồi, con thử lại cùng cô nhé',
       "ba của bé", "bà của bé", "bài ba. ghép vần và dấu thanh. con nghe kỹ cùng cô nhé",
       "bài chín. vần. con nghe cô đọc vần và tìm cùng cô nhé", "bài hai. phụ âm. con nghe âm và tìm chữ, tìm hình cùng cô nhé", "bài mười. tập viết. con dùng ngón tay tô theo chữ mẫu nhé",
@@ -348,11 +391,15 @@ self.addEventListener('install', (event) => {
       "trước e, ê, i mình không viết chữ c. bé thử chữ k (ca) nhé", "tuyệt vời lắm con ơi", "tách trà",
       "tấm vé", "đây là", "đây là chữ",
       "đây là hình gì? con chọn chữ đúng nhé", "đây là tiếng", "đây là vần",
-      "đôi giày", "đúng rồi! giờ con chọn dấu thanh để thành tiếng"
+      "đôi giày", "đúng rồi! giờ con chọn dấu thanh để thành tiếng",
+      "con giỏi quá",
+      "hoàn thành bài học rồi! cô tặng con một ngôi sao và một chìa khóa",
+      "hoàn thành bài học rồi! cô tặng con hai ngôi sao và một chìa khóa",
+      "hoàn thành bài học rồi! cô tặng con ba ngôi sao và một chìa khóa"
     ]);
     const files = Object.entries(await voiceIndex.json());
     const voicePath = id => './audio/voice/' + id + '.mp3';
-    const isRequired = ([text,id]) => !text.includes(' ') || id.startsWith('pi36_') || id.startsWith('pi37_') || required.has(text);
+    const isRequired = ([text,id]) => !text.includes(' ') || id.startsWith('pi36_') || id.startsWith('pi37_') || id.startsWith('pi38_') || required.has(text);
     const speech = phonemes.concat(files.filter(isRequired).map(([,id]) => voicePath(id)));
     // Không thay bản cũ khi gói phát âm còn thiếu. Mỗi lần thử lại chỉ tải các tệp lỗi.
     for (let i=0; i<speech.length; i+=12) {

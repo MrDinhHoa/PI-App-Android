@@ -31,13 +31,13 @@
   ];
   const ALL = THEMES.flatMap(t => t.items.map(([emoji, name]) => ({ emoji, name, theme: t.key })));
 
-  const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
-  const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* ignore */ } };
+  const load = (k, d) => { try { return JSON.parse(window.profiles.storage.getItem(k)) || d; } catch (e) { return d; } };
+  const store = (k, v) => { try { window.profiles.storage.setItem(k, JSON.stringify(v)); } catch (e) { /* ignore */ } };
   let book = load(STORE_KEY, { have: {} });
   if (!book.have) book.have = {};
   let goal = load(GOAL_KEY, null);
   const saveBook = () => store(STORE_KEY, book);
-  const saveGoal = () => (goal ? store(GOAL_KEY, goal) : localStorage.removeItem(GOAL_KEY));
+  const saveGoal = () => (goal ? store(GOAL_KEY, goal) : window.profiles.storage.removeItem(GOAL_KEY));
 
   function el(tag, cls, text) {
     const e = document.createElement(tag);

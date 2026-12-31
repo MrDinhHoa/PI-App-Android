@@ -150,3 +150,10 @@ Bảng chữ cái và các dạng luyện chữ, Máy ghép vần, Thử thách,
 Bản thu nguyên tiếng luôn được ưu tiên. Riêng các tiếng ghép chưa có bản thu, audio/blend/aoede.wav chứa 24 âm đầu và 27 nguyên âm hoặc vần ở sáu thanh theo thứ tự PHONICS_DATA.tones. Đây là các đoạn âm lấy từ giọng Aoede cũ và xử lý cao độ bằng PSOLA. audio/blend/index.json dùng vị trí và độ dài theo số mẫu ở 24 kHz, phần nối dài 552 mẫu. Chuyển mốc sang tần số của AudioContext trước khi ghép. Không đổi chỉ mục và WAV riêng lẻ. Nguồn chuẩn bị cục bộ ở ../pack37.py, ../install37.py. Tiếng ghép tự do đôi khi kém tự nhiên hơn bản thu nguyên tiếng.
 
 Chrome ngoại tuyến đã kiểm tra 40 chữ và phụ âm ghép, 18 vần, 189 ô hợp lệ và khả năng tạo âm cho cả 3.402 tổ hợp tính cả dấu. Đã nghe thử một số tổ hợp, chưa nghe thủ công toàn bộ hoặc kiểm tra trên máy thật của Pi. Đã chạy docs/phonics37.test.cjs, speech35, audio30, chapter25, tabs35, voice24.
+
+## v38 — Chuẩn bị bản dùng thử cho Pi
+
+- Chọn Đăng nhập rồi chọn hồ sơ đang dùng và đặt PIN để tiếp tục tiến độ cũ. Thêm tài khoản tạo một hồ sơ trống. Đã kiểm tra ngoại tuyến việc đổi bé, PIN sai, khôi phục hai hồ sơ v37 khi đặt PIN, hai thẻ đăng nhập khác nhau và sao lưu riêng.
+- Bổ sung 38 tệp âm thanh cho phần đọc. Kiểm tra tải từ bộ nhớ đệm và giải mã 319 nguồn trong bài thử, gồm 36 cụm từ, 20 câu, 8 truyện và lời khen. Giữ một bản đọc xuyên suốt khi tô sáng từng tiếng. Chi phí tạo giọng mới ước tính khoảng 167 đồng, sát tổng hạn mức 20.000 đồng của dự án.
+- Kiểm tra tự về bản đồ sau năm câu cho cả hai hệ bài tập, cộng thưởng một lần, bấm bỏ qua, màn cuối và học lại. Đã chơi thử Gỡ tơ đủ 2 phút, về sảnh và vào lượt mới. Sửa tràn đáp án ở câu 10 ngôi sao trừ 2 ngôi sao và các dạng có nhiều hình. Kiểm tra tám phép tính ở sáu kích cỡ ngang từ 740 × 360 đến 1180 × 760.
+- Các bài thử account38, math38, reading38, game38, chapter25, chapters29, clock34, tabs35, audio30, speech35, phonics37 và voice24 đã đạt trên Chrome. Chưa thử trên máy Android thật. Cần mở app có mạng để tải phiên bản và âm thanh mới trước khi dùng ngoại tuyến.

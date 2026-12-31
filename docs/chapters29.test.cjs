@@ -52,7 +52,9 @@ await p.waitForSelector('.voyage-map .arrived.current');
 assert.equal(await count('.voyage-token'),4);
 await p.waitForTimeout(750);
 await p.screenshot({path:'../reward32.png'});
-await click('.voyage-skip');
+await p.waitForSelector('.voyage-skip',{state:'detached',timeout:6500});
+assert.equal(await count('.lesson-chapters button:enabled'),2);
+assert.equal(await p.evaluate(()=>wallet.keys),1);
 for(const [level,replay] of [[6,false],[3,true]]){
  await p.evaluate(([n,r])=>voyage.finish(document.body,n,2,false,r),[level,replay]);
  assert.equal(await count('.open-lock'),0);

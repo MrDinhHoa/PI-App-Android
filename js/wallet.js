@@ -5,7 +5,7 @@
   const KEY = 'beHocVui.wallet.v1';
   let state = { stars: 0, keys: 0, earned: 0 };
   try {
-    const saved = JSON.parse(localStorage.getItem(KEY));
+    const saved = JSON.parse(window.profiles.storage.getItem(KEY));
     if (saved) {
       const stars = +saved.stars || 0;
       state = { stars, keys: +saved.keys || 0, earned: Math.max(+saved.earned || 0, stars) };
@@ -14,7 +14,7 @@
 
   const listeners = [];
   function save() {
-    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* ignore */ }
+    try { window.profiles.storage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* ignore */ }
     listeners.forEach(fn => fn(state));
   }
 

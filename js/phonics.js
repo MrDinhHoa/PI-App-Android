@@ -168,11 +168,11 @@
   // Sổ sưu tập: các tiếng có nghĩa bé đã ghép được (lưu lại giữa các lần mở app)
   const FOUND_KEY = 'beHocVui.blendFound.v1';
   let found = new Set();
-  try { found = new Set(JSON.parse(localStorage.getItem(FOUND_KEY)) || []); } catch (e) { found = new Set(); }
+  try { found = new Set(JSON.parse(window.profiles.storage.getItem(FOUND_KEY)) || []); } catch (e) { found = new Set(); }
   function markFound(s) {
     if (found.has(s)) return;
     found.add(s);
-    try { localStorage.setItem(FOUND_KEY, JSON.stringify([...found])); } catch (e) { /* ignore */ }
+    try { window.profiles.storage.setItem(FOUND_KEY, JSON.stringify([...found])); } catch (e) { /* ignore */ }
   }
 
   // Phần đọc của ô bên phải: nguyên âm (âm vị) hoặc vần (file van-<vần>.mp3)

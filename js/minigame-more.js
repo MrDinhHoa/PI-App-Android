@@ -54,8 +54,8 @@
       t.last = now;
       draw();
       if (t.left <= 0) {
-        t.stop();
-        onEnd();
+        // Hàm kết thúc vừa dừng đồng hồ vừa chốt điểm, đúng một lần.
+        onEnd(true);
       }
     }
     t.start = () => {
@@ -658,10 +658,10 @@
     scene.append(bar,field);$('mgLobby').parentElement.append(scene);
     let score=0,token=0,locked=false;
     const timer=makeTimer(fill,end);
-    function end(){
+    function end(expired){
       if(!timer.running)return;
       timer.stop();token++;
-      MG.showResult({score,bestKey,icon,unit:'điểm',verb:'Con được'});
+      MG.showResult({score,bestKey,icon,unit:'điểm',verb:'Con được',autoReturn:expired===true});
     }
     function round(){
       const turn=++token;

@@ -74,8 +74,13 @@ window.voyage=(()=>{
     const title=make('strong','voyage-title',theme(id).name+' · Xong chương '+level+'!');
     const grid=make('div','pi-group lesson-chapters voyage-map');
     const prize=make('div','voyage-prize');
-    const skip=make('button','voyage-skip','Tiếp tục ›');
-    skip.onclick=()=>overlay.remove();
+    const skip=make('button','voyage-skip','Về bản đồ ›');
+    function dismiss(){
+      if(!overlay.isConnected)return;
+      overlay.remove();
+      area.querySelector('.lesson-chapters button.current, .lesson-chapters button.completed:last-of-type')?.focus({preventScroll:true});
+    }
+    skip.onclick=dismiss;
     const moving=!replay&&level<6;
     const islands=Array.from({length:6},(_,i)=>{
       const b=make('button','pi-btn '+(i<level?'completed':replay&&i===level?'current':'locked'));
@@ -102,7 +107,11 @@ window.voyage=(()=>{
         reward.style.animationDelay=prize.children.length*140+'ms';
         prize.append(reward);
       }
-      setTimeout(()=>overlay.remove(),2100);
+      setTimeout(()=>{
+        if(!overlay.isConnected)return;
+        if(reduced||!overlay.animate)return dismiss();
+        overlay.animate([{opacity:1},{opacity:0}],{duration:220,easing:'ease-out'}).onfinish=dismiss;
+      },reduced?1300:1750);
     }
     if(!moving||reduced){
       if(moving)position(islands[level].offsetLeft/grid.clientWidth*1000-66,islands[level].offsetTop/grid.clientHeight*500+35);

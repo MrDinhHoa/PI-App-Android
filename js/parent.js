@@ -9,13 +9,13 @@
   const DEFAULTS = { limitMin: 0, replayKeys: true, keysPerDay: 0, reading: {} };
   let data = { settings: { ...DEFAULTS }, days: {}, stats: {}, misses: {} };
   try {
-    const saved = JSON.parse(localStorage.getItem(STORE_KEY));
+    const saved = JSON.parse(window.profiles.storage.getItem(STORE_KEY));
     if (saved) data = { ...data, ...saved, settings: { ...DEFAULTS, ...(saved.settings || {}) } };
   } catch (e) { /* ignore */ }
   // không ghi khi đang đổi hồ sơ / khôi phục (dữ liệu trên máy đã là của bé khác)
   const save = () => {
     if (window.profiles && window.profiles.switching) return;
-    try { localStorage.setItem(STORE_KEY, JSON.stringify(data)); } catch (e) { /* ignore */ }
+    try { window.profiles.storage.setItem(STORE_KEY, JSON.stringify(data)); } catch (e) { /* ignore */ }
   };
 
   const pad = n => String(n).padStart(2, '0');
@@ -61,7 +61,7 @@
   let warned = false;
 
   function tick() {
-    if (document.visibilityState !== 'visible' || isLocked()) return;
+    if (window.profiles.locked || document.getElementById('accountDialog').open || document.visibilityState !== 'visible' || isLocked()) return;
     const d = today();
     d.sec += TICK_SEC;
     save();
@@ -205,7 +205,7 @@
     // --- tiến độ bài học ---
     const p = card('📚 Tiến độ bài học');
     let prog = {};
-    try { prog = JSON.parse(localStorage.getItem('beHocVui.lessons.v1')) || {}; } catch (e) { prog = {}; }
+    try { prog = JSON.parse(window.profiles.storage.getItem('beHocVui.lessons.v1')) || {}; } catch (e) { prog = {}; }
     const lessons = (window.LESSONS_DATA && window.LESSONS_DATA.lessons) || [];
     [['tv', 'Tiếng Việt'], ['toan', 'Toán']].forEach(([k, name]) => {
       const list = lessons.filter(l => l.track === k);
@@ -391,7 +391,7 @@
     btnAll.addEventListener('click', () => {
       if (!confirm('Xóa toàn bộ tiến độ, sao, chìa khóa và báo cáo? Không thể hoàn tác.')) return;
       try {
-        Object.keys(localStorage).filter(x => x.startsWith('beHocVui.') && x !== STORE_KEY).forEach(x => localStorage.removeItem(x));
+        window.profiles.storage.keys().filter(x => x.startsWith('beHocVui.') && x !== STORE_KEY).forEach(x => window.profiles.storage.removeItem(x));
       } catch (e) { /* ignore */ }
       data = { settings: data.settings, days: {}, stats: {}, misses: {} };
       save();
@@ -426,6 +426,7 @@
         del.title = 'Xóa hồ sơ';
         del.addEventListener('click', () => {
           if (!confirm(`Xóa hồ sơ "${p.name}" cùng toàn bộ tiến độ của bé? Không thể hoàn tác.`)) return;
+          if (p.protected) return window.accounts.open(p.id,'delete');
           PR.remove(p.id);
           PR.renderBadge();
           renderPanel();
@@ -446,32 +447,13 @@
       c.appendChild(av);
     }
 
-    const add = card('➕ Thêm bé');
-    const input = el('input', 'pn-input');
-    input.type = 'text';
-    input.maxLength = 20;
-    input.placeholder = 'Tên bé';
-    add.appendChild(input);
-    let avatar = PR.AVATARS[PR.list.length % PR.AVATARS.length];
-    const avs = el('div', 'pn-opts');
-    PR.AVATARS.forEach(a => {
-      const b = el('button', `pn-opt pn-avatar${a === avatar ? ' active' : ''}`, a);
-      b.addEventListener('click', () => {
-        avatar = a;
-        avs.querySelectorAll('.pn-opt').forEach(x => x.classList.toggle('active', x === b));
-      });
-      avs.appendChild(b);
-    });
-    add.appendChild(avs);
-    const addBtn = el('button', 'action-btn', '➕ Thêm và chuyển sang bé này');
-    addBtn.addEventListener('click', () => {
-      const id = PR.add(input.value, avatar);
-      PR.switchTo(id);
-    });
-    add.appendChild(addBtn);
+    const add = card('Tài khoản trên máy');
+    const manage = el('button','action-btn','Chọn bé hoặc tạo tài khoản');
+    manage.addEventListener('click',()=>window.accounts.open());
+    add.appendChild(manage);
 
     const b = card('💾 Sao lưu & khôi phục');
-    b.appendChild(el('div', 'pn-note', 'Dữ liệu chỉ lưu trong trình duyệt của máy này. Xóa dữ liệu trình duyệt, gỡ app hay đổi máy sẽ mất hết. Nên tải file sao lưu thỉnh thoảng (gồm tất cả các bé).'));
+    b.appendChild(el('div', 'pn-note', 'Dữ liệu lưu trên máy này. Khi đã đặt PIN, bản sao chỉ gồm tiến độ và cài đặt của bé đang đăng nhập. Mã PIN không có trong file.'));
     const btns = el('div', 'pn-btns');
     const exp = el('button', 'action-btn', '⬇️ Tải file sao lưu');
     exp.addEventListener('click', () => {
@@ -499,7 +481,7 @@
         try {
           const obj = JSON.parse(reader.result);
           const names = (obj.list || []).map(p => p.name).join(', ');
-          if (!confirm(`Khôi phục bản sao lưu (${names || 'không rõ'})? Toàn bộ dữ liệu hiện có trên máy sẽ bị thay thế.`)) return;
+          if (!confirm(`Khôi phục bản sao lưu (${names || 'không rõ'})? ${PR.current().protected?'Tiến độ của bé đang đăng nhập sẽ bị thay thế.':'Toàn bộ hồ sơ hiện có sẽ bị thay thế.'}`)) return;
           PR.importAll(obj);
         } catch (err) {
           alert(`Không đọc được file: ${err.message}`);

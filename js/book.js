@@ -20,7 +20,7 @@
 
   let reading = {};
   try {
-    const parent = JSON.parse(localStorage.getItem(PARENT_KEY)) || {};
+    const parent = JSON.parse(window.profiles.storage.getItem(PARENT_KEY)) || {};
     reading = (parent.settings && parent.settings.reading) || {};
   } catch (e) { reading = {}; }
 

@@ -17,10 +17,7 @@
 <body>
   <!-- Header / Navigation Bar -->
   <header class="app-header">
-    <div class="logo-area">
-      <span class="logo-icon">🎈</span>
-      <h1 class="logo-text">Bé Học Vui</h1>
-    </div>
+    <button type="button" id="accountBtn" aria-haspopup="dialog">Đăng nhập</button>
 
     <!-- Navigation Tabs (Buttons to switch modes) -->
     <nav class="nav-tabs">
@@ -372,7 +369,9 @@
   <!-- Confetti Canvas overlay for celebrations -->
   <canvas id="confettiCanvas"></canvas>
 
+  <dialog id="accountDialog" aria-labelledby="acTitle"></dialog>
   <script src="js/profiles.js"></script>
+  <script src="js/accounts.js"></script>
   <script src="js/audio.js"></script>
   <script src="js/wallet.js"></script>
   <script src="js/parent.js"></script>

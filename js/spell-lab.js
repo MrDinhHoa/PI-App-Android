@@ -92,8 +92,8 @@
   // ==================== TIẾN ĐỘ ====================
   const STORE_KEY = 'beHocVui.spellLab.v1';
   let progress = {};
-  try { progress = JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch (e) { progress = {}; }
-  const saveProgress = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(progress)); } catch (e) { /* ignore */ } };
+  try { progress = JSON.parse(window.profiles.storage.getItem(STORE_KEY)) || {}; } catch (e) { progress = {}; }
+  const saveProgress = () => { try { window.profiles.storage.setItem(STORE_KEY, JSON.stringify(progress)); } catch (e) { /* ignore */ } };
 
   // ==================== DOM & STATE ====================
   const logAnswer = ok => window.parentLog && window.parentLog.answer(`Đánh vần: ${MODES[st.mode].label}`, ok, (st.lastWord ? st.lastWord.text : ''));

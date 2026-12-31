@@ -77,15 +77,8 @@ window.piPractice = function({el,randInt:R,pick,shuffle,st,progress,saveProgress
     const step=chapter.step;
     const back=()=>window.subjects.back();
     const open=n=>{if(n>firstOpen(book))return;progress[stageKey]=n;view='play';saveProgress();nextQuestion()};
-    if(view==='done'){
-      voyage.finish(area,level,3,chapter.gotKey,chapter.round>1,journeyId());
-      row('pi-task').textContent='🏆 '+title+' · Hoàn thành chương '+level;
-      row('pi-prize').textContent=chapter.gotKey?'+3 ⭐   +1 🔑':'+3 ⭐';
-      row().append(button('‹ Các bài',back),button('Chọn chương',()=>{view='map';nextQuestion()}),
-        button(level<6?'Chương tiếp theo ›':'Chơi lại ↻',()=>open(Math.min(6,level+1))));
-      setPrompt('Giỏi lắm, con đã hoàn thành cả 5 bài!',[chapter.gotKey?'Hoàn thành bài học rồi! Cô tặng con ba ngôi sao và một chìa khóa':'Con giỏi quá!']);
-      return;
-    }
+    const finished=view==='done';
+    if(finished)view='map';
     if(view==='map'){
       row().append(button('‹ Các bài',back),el('strong','',title));
       const grid=row('pi-group lesson-chapters');
@@ -100,7 +93,12 @@ window.piPractice = function({el,randInt:R,pick,shuffle,st,progress,saveProgress
         grid.append(b);
       });
       voyage.chart(grid,journeyId());
-      setPrompt('Mỗi chương 5 bài · Quà hoàn thành 3 ⭐ và 1 🔑',['Con chọn bài muốn chơi nhé']);
+      if(finished){
+        voyage.finish(area,level,3,chapter.gotKey,chapter.round>1,journeyId());
+        const reward=chapter.gotKey?'Hoàn thành bài học rồi! Cô tặng con ba ngôi sao và một chìa khóa':'Con giỏi quá!';
+        setPrompt(level===6?'Con đã hoàn thành cả 6 chương!':'Con chọn đảo để học tiếp nhé!',
+          [reward],()=>audio().speakSequence([reward],{preferRecorded:true,vietnameseOnly:true}));
+      }else setPrompt('Mỗi chương 5 bài · Quà hoàn thành 3 ⭐ và 1 🔑',['Con chọn bài muốn chơi nhé']);
       return;
     }
     saveProgress();

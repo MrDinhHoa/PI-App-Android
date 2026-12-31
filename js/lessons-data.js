@@ -41,27 +41,28 @@ window.LESSONS_DATA = {
   ],
 
   // Bài 5 - Đọc câu: 4–6 chữ, kèm hình minh họa để bé chọn
+  // cueMs đánh dấu từng tiếng trong bản thu nguyên câu, tính từ đầu đoạn phát.
   sentences: [
-    { text: 'Bé đi nhà trẻ', emoji: '👧🏫' },
-    { text: 'Mẹ mua quả cam', emoji: '👩🍊' },
-    { text: 'Chú gà gáy vang', emoji: '🐓🌅' },
-    { text: 'Con bò ăn cỏ', emoji: '🐄🌿' },
-    { text: 'Bà bế em bé', emoji: '👵👶' },
-    { text: 'Con mèo trèo cây', emoji: '🐱🌳' },
-    { text: 'Bố đọc báo', emoji: '👨📰' },
-    { text: 'Bé tô màu', emoji: '👧🖍️' },
-    { text: 'Mẹ nấu cơm', emoji: '👩🍚' },
-    { text: 'Con cá bơi', emoji: '🐟🌊' },
-    { text: 'Bé đá bóng', emoji: '👦⚽' },
-    { text: 'Chim hót líu lo', emoji: '🐦🎶' },
-    { text: 'Bé đi ngủ', emoji: '👶🛏️' },
-    { text: 'Ông tưới cây', emoji: '👴🌱' },
-    { text: 'Bé rửa tay', emoji: '🧒🧼' },
-    { text: 'Trời mưa to', emoji: '🌧️☔' },
-    { text: 'Con thỏ ăn cà rốt', emoji: '🐰🥕' },
-    { text: 'Bé đi xe đạp', emoji: '🧒🚲' },
-    { text: 'Con khỉ ăn chuối', emoji: '🐒🍌' },
-    { text: 'Bé đọc sách', emoji: '👧📚' }
+    { text: 'Bé đi nhà trẻ', cueMs: [0, 222, 455, 753], emoji: '👧🏫' },
+    { text: 'Mẹ mua quả cam', cueMs: [0, 318, 660, 950], emoji: '👩🍊' },
+    { text: 'Chú gà gáy vang', cueMs: [0, 344, 823, 1170], emoji: '🐓🌅' },
+    { text: 'Con bò ăn cỏ', cueMs: [0, 273, 505, 785], emoji: '🐄🌿' },
+    { text: 'Bà bế em bé', cueMs: [0, 354, 763, 1000], emoji: '👵👶' },
+    { text: 'Con mèo trèo cây', cueMs: [0, 259, 682, 1020], emoji: '🐱🌳' },
+    { text: 'Bố đọc báo', cueMs: [0, 340, 660], emoji: '👨📰' },
+    { text: 'Bé tô màu', cueMs: [0, 585, 1080], emoji: '👧🖍️' },
+    { text: 'Mẹ nấu cơm', cueMs: [0, 322, 700], emoji: '👩🍚' },
+    { text: 'Con cá bơi', cueMs: [0, 192, 381], emoji: '🐟🌊' },
+    { text: 'Bé đá bóng', cueMs: [0, 590, 1160], emoji: '👦⚽' },
+    { text: 'Chim hót líu lo', cueMs: [0, 474, 867, 1350], emoji: '🐦🎶' },
+    { text: 'Bé đi ngủ', cueMs: [0, 558, 1110], emoji: '👶🛏️' },
+    { text: 'Ông tưới cây', cueMs: [0, 329, 678], emoji: '👴🌱' },
+    { text: 'Bé rửa tay', cueMs: [0, 303, 571], emoji: '🧒🧼' },
+    { text: 'Trời mưa to', cueMs: [0, 303, 651], emoji: '🌧️☔' },
+    { text: 'Con thỏ ăn cà rốt', cueMs: [0, 276, 512, 712, 1132], emoji: '🐰🥕' },
+    { text: 'Bé đi xe đạp', cueMs: [0, 368, 575, 765], emoji: '🧒🚲' },
+    { text: 'Con khỉ ăn chuối', cueMs: [0, 488, 1108, 1640], emoji: '🐒🍌' },
+    { text: 'Bé đọc sách', cueMs: [0, 657, 1096], emoji: '👧📚' }
   ],
 
   // Bài 7 (Nâng cao) - Luật chính tả c/k, g/gh, ng/ngh

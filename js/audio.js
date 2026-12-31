@@ -405,7 +405,7 @@ class KidsAudio {
   }
 
   // Chuẩn bị toàn bộ trước khi phát để tránh đổi giọng nếu tệp ở giữa bị thiếu.
-  async recordings(parts,gap,onStep,token,spelling=false){
+  async recordings(parts,gap,onStep,token,spelling=false,cueMs){
     const whole=!onStep&&!parts.some(p=>p.clip)&&this.resolveClipUrl(this.sentence(parts).text);
     const urls=whole?[whole]:parts.map(p=>this.resolveClipUrl(p,spelling));
     if(urls.some(u=>!u))return 'failed';
@@ -452,7 +452,11 @@ class KidsAudio {
       this._cancelClip=cancel;
       src.onended=()=>finish('ok');
       src.start();
-      if(onStep)offsets.forEach((n,i)=>timers.push(setTimeout(()=>onStep(i),n*1000/ctx.sampleRate)));
+      if(onStep){
+        // Một câu thu liền mạch có thể chứa nhiều mốc tô sáng.
+        const times = cueMs && clips.length===1 ? cueMs : offsets.map(n=>n*1000/ctx.sampleRate);
+        times.forEach((ms,i)=>timers.push(setTimeout(()=>onStep(i),ms)));
+      }
     });
   }
 
@@ -463,7 +467,7 @@ class KidsAudio {
     });
   }
 
-  async speakSequence(input,{gap=450,rate=.88,onStep,recordedWords,spelling=false,vietnameseOnly=false,preferRecorded=false}={}){
+  async speakSequence(input,{gap=450,rate=.88,onStep,cueMs,recordedWords,spelling=false,vietnameseOnly=false,preferRecorded=false}={}){
     const token=++this.seqToken;
     this.stopSpeech();
     const parts=input.map((p,index)=>({
@@ -485,7 +489,7 @@ class KidsAudio {
     if(result==='failed'&&token===this.seqToken){
       // Some prompts have a shorter spoken form in the offline voice library.
       const clips=recordedWords&&!step?recordedWords.map(text=>({text})):parts;
-      result=await this.recordings(clips,gap,step,token,spelling);
+      result=await this.recordings(clips,gap,cueMs?onStep:step,token,spelling,cueMs);
       if(result==='failed'&&synth&&!native&&token===this.seqToken){
         // Keep a Vietnamese reading voice and distinct beats when a sample is absent.
         if(spelling||vietnameseOnly){

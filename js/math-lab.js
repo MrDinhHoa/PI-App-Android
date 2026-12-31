@@ -48,8 +48,8 @@
   const STORE_KEY = 'beHocVui.mathLab.v1';
 
   let progress = {};
-  try { progress = JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch (e) { progress = {}; }
-  const saveProgress = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(progress)); } catch (e) { /* ignore */ } };
+  try { progress = JSON.parse(window.profiles.storage.getItem(STORE_KEY)) || {}; } catch (e) { progress = {}; }
+  const saveProgress = () => { try { window.profiles.storage.setItem(STORE_KEY, JSON.stringify(progress)); } catch (e) { /* ignore */ } };
 
 
   // ==================== DOM & STATE ====================
@@ -118,7 +118,8 @@
   // Ô đồ vật bé chạm để đếm (số thứ tự hiện trên từng hình)
   function countingGroup(count, emoji, { goneFrom = Infinity, counter } = {}) {
     const box = el('div', 'mt-group');
-    if (count > 5) box.classList.add('many');
+    // Xếp tối đa hai hàng, nhóm nhỏ không chiếm các cột trống.
+    box.style.setProperty('--columns', count <= 5 ? count : Math.max(5, Math.ceil(count / 2)));
     for (let i = 0; i < count; i++) {
       const it = el('button', 'mt-item', emoji);
       if (i >= goneFrom) {
