@@ -21,7 +21,7 @@
     <div class="mg-topbar">
       <button class="ls-home rb-stop" aria-label="Kết thúc lượt chơi">🏠</button>
       <strong class="mx-title">Robot tìm kho báu</strong>
-      <button class="ls-home ls-replay rb-help" aria-label="Xem cách chơi và nghe lại đường đi">🔊</button>
+      <button class="ls-home ls-replay rb-help" aria-label="Nghe gợi ý hoặc nghe lại đường đi">🔊</button>
       <div class="mg-timer"><div class="mg-timer-fill"></div></div><div class="mg-score"></div>
     </div>
     <div class="rb-island">
@@ -30,6 +30,7 @@
           <div class="rb-tiles"></div>
           <svg viewBox="0 0 100 100" preserveAspectRatio="none"><polyline/></svg>
           ${pic('robot','rb-bot')}
+          <span class="rb-finger" aria-hidden="true">👆</span>
         </div>
       </div>
       <div class="rb-plan">
@@ -47,6 +48,7 @@
   lobby.after(view);
   const find=s=>view.querySelector(s);
   const timer=window.minigameMore.helpers.makeTimer(find('.mg-timer-fill'),end);
+  const coach=window.createGameCoach(view,timer,explain);
   const map=find('.rb-map'), tiles=find('.rb-tiles'), bot=find('.rb-bot'), strip=find('.rb-steps');
   const random=n=>Math.floor(Math.random()*n);
   const speak=parts=>audio.speakSequence(parts,{preferRecorded:true,vietnameseOnly:true,gap:100});
@@ -137,6 +139,12 @@
     find('.mg-score').textContent='⭐ '+score;
     map.style.setProperty('--cols',board.w);
     map.style.setProperty('--rows',board.h);
+    const [dx,dy]=dirs[board.first];
+    const finger=find('.rb-finger');
+    finger.style.left=(X(board.start)+.5)*100/board.w+'%';
+    finger.style.setProperty('--origin-y',(Y(board.start)+.5)*100/board.h+'%');
+    finger.style.setProperty('--dx',dx*100/board.w+'%');
+    finger.style.setProperty('--dy',dy*100/board.h+'%');
     tiles.replaceChildren();
     const obstacles=['deciduous-tree','rock','palm-tree','mushroom'];
     for(let i=0;i<board.w*board.h;i++){
@@ -150,46 +158,69 @@
       tiles.appendChild(cell);
     }
     resetBot();renderPlan();
-    if(!score)help(false);
+    if(!score)explain();
+    else if(score===4&&board.keys.length===2)coach.play([twoKeys],{guide:true});
   }
-  function help(giveHint=true){
+  const twoKeys=['Con nhớ lấy đủ hai chìa khóa nhé!','.rb-cell.key'];
+  const pressRun=['Bấm nút màu xanh để rô bốt chạy nhé!','.rb-run'];
+  const needKey=['Còn thiếu chìa khóa, con nhớ đi qua ô có chìa khóa nhé!','.rb-cell.key:not(.taken)'];
+  const needChest=['Con vẽ tiếp đến rương kho báu nhé!','.rb-cell.chest'];
+  const outOfSteps=['Hết bước rồi, con bấm mũi tên cong để vẽ lại nhé!','.rb-reset'];
+  function explain(replay=false){
     if(!active())return;
+    const steps=[
+      ['Con đặt ngón tay lên rô bốt nhé!','.rb-cell.start'],
+      ['Kéo ngón tay qua từng ô để lấy chìa khóa vàng.','.rb-cell.key'],
+      ['Rồi vẽ tiếp đến rương kho báu.','.rb-cell.chest'],
+      pressRun
+    ];
+    if(board.keys.length===2)steps.splice(2,0,twoKeys);
+    if(replay)steps.push(['Con cũng có thể bấm các mũi tên để chỉ đường.','.rb-arrows button']);
+    coach.play(steps,{guide:true});
+  }
+  function help(){
+    if(!active())return;
+    coach.stop();
     if(moves.length){
-      speak(moves.map(d=>dirs[d][3]));
+      coach.play(moves.map((d,i)=>[dirs[d][3],'.rb-steps span:nth-child('+(i+1)+')']),{guide:true});
       tip('Nghe từng bước rồi nhấn Chạy');
-    }else if(giveHint){
+    }else{
       const direction=dirs[board.first];
       tip('Gợi ý bước đầu tiên  '+direction[2]);
-      speak([direction[3]]);
-      tiles.children[neighbor(board.start,board.first)].animate(
-        [{outline:'4px solid #ff9037'},{outline:'4px solid transparent'}],{duration:750,iterations:3});
-    }else{
-      tip('Vẽ từ robot qua chìa khóa đến rương');
-      audio.playPop();
-      for(const n of [board.start,...board.keys,board.end]){
-        const e=tiles.children[n];
-        e.animate([{filter:'brightness(1)'},{filter:'brightness(1.4)',transform:'scale(.86)'},{filter:'brightness(1)'}],
-          {duration:740,delay:[board.start,...board.keys,board.end].indexOf(n)*600});
-      }
+      const cell=neighbor(board.start,board.first)+1;
+      coach.play([[direction[3],'.rb-cell:nth-child('+cell+'),[data-dir="'+board.first+'"]']]);
     }
   }
   function undo(){
     if(!active()||!moves.length)return;
+    coach.stop();
     moves.pop();route.pop();
     audio.playPop();renderPlan();
   }
   function append(dir){
     if(!active())return;
-    if(moves.length>=board.limit){tip('Hết bước rồi. Con lùi một bước nhé!');audio.playBoing();return}
+    if(moves.length>=board.limit){coach.play([outOfSteps]);return}
     const n=neighbor(route.at(-1),dir);
     if(n<0||board.walls.has(n)){
       tip(n<0?'Đến mép đảo rồi!':'Có vật cản, con đi vòng nhé!');
       audio.playBoing();
+      coach.play([n<0?['Con thử đi sang ô bên cạnh nhé!','.rb-cell.tail']:
+        ['Có vật cản rồi, con đi vòng nhé!','.rb-cell:nth-child('+(n+1)+')']]);
       if(n>=0)tiles.children[n].animate([{transform:'rotate(-8deg)'},{transform:'rotate(8deg)'},{transform:'none'}],220);
       return;
     }
+    coach.stop();
     moves.push(dir);route.push(n);
     renderPlan();audio.playPop();
+    const keysReady=board.keys.every(k=>route.includes(k));
+    if(n===board.end&&keysReady){
+      tip('Đủ chìa khóa rồi · Nhấn Chạy');
+      coach.play([pressRun]);
+    }else if(moves.length===board.limit){
+      tip('Hết bước rồi · Bấm ↺ để vẽ lại');
+      coach.play([outOfSteps]);
+    }else if(n===board.end)coach.play([needKey]);
+    else if(keysReady&&board.keys.includes(n))coach.play([needChest]);
   }
   // Có thể nối các ô bằng ngón tay, chạm ô kề hoặc kéo từng lệnh vào khay.
   function traceTo(e){
@@ -201,7 +232,10 @@
     if(goal===trace.last)return;
     trace.last=goal;
     const from=route.at(-1);
-    if(x!==X(from)&&y!==Y(from))return;
+    if(x!==X(from)&&y!==Y(from)){
+      if(e.type==='pointerdown')coach.play([['Con thử đi sang ô bên cạnh nhé!','.rb-cell.tail']]);
+      return;
+    }
     const dir=x>X(from)?0:x<X(from)?2:y>Y(from)?1:3;
     while(goal!==route.at(-1)){
       // Cho phép quay lại qua ô cũ sau khi lấy chìa trong ngõ cụt.
@@ -248,6 +282,7 @@
   }
   function run(){
     if(!active()||!moves.length)return;
+    coach.stop();
     phase='run';cancelDrag();audio.stopAll();
     renderPlan();tip('Robot đang đi…');
     let index=0;
@@ -271,7 +306,7 @@
         }else if(index<moves.length)step();
         else{
           tip(visited.size<board.keys.length?'Con nhớ lấy đủ chìa khóa nhé!':'Sắp đến rương rồi!');
-          speak(['Con thử lại cùng cô nhé!']);
+          coach.play([moves.length===board.limit?outOfSteps:visited.size<board.keys.length?needKey:needChest]);
           later(()=>{phase='plan';resetBot();renderPlan()},1150);
         }
       },400);
@@ -280,18 +315,19 @@
   }
   function end(expired=false){
     if(!timer.running)return;
+    coach.stop();
     timer.stop();cancelDrag();clearTimeout(job);queued=null;
     audio.stopAll();
     MG.showResult({score,bestKey,verb:'Con được',unit:'điểm',icon:'🤖',autoReturn:expired});
   }
   find('.rb-undo').onclick=undo;
-  find('.rb-reset').onclick=()=>{if(active()){moves=[];route=[board.start];audio.playPop();renderPlan()}};
+  find('.rb-reset').onclick=()=>{if(active()){coach.stop();moves=[];route=[board.start];audio.playPop();renderPlan()}};
   find('.rb-run').onclick=run;
   find('.rb-stop').onclick=()=>end();
   find('.rb-help').onclick=()=>help();
   MG.register({card,start(){
     score=0;MG.showView('treasure');timer.start();level();
-  },pause(){cancelDrag();timer.pause();clearTimeout(job)},resume(){
+  },pause(){timer.pause();coach.stop();cancelDrag();clearTimeout(job)},resume(){
     timer.resume();if(queued){clearTimeout(job);later(queued,350)}
   },isRunning:()=>timer.running,stop:()=>end()});
 })();

@@ -74,7 +74,7 @@ const report=await p.evaluate(async()=>{
  for(const phrase of ['Con đặt bút ở chấm số 1 và viết theo mũi tên nhé!','Con viết nét số 2 trước nhé!','Con tô tiếp nét số 3 nhé!']){
    abcLab.traceHint(phrase).forEach(check);
  }
- const cached=new Set((await (await caches.open('behocvui-v40')).keys()).map(req=>req.url));
+ const cached=new Set((await (await caches.open('behocvui-v41')).keys()).map(req=>req.url));
  const paths=new Set();
  for(const url of urls){
    const path=url.split('#')[0];

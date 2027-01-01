@@ -42,7 +42,7 @@
 
   // Đồng hồ 2 phút, tạm dừng được khi bé rời tab
   function makeTimer(fillEl, onEnd) {
-    const t = { left: 0, running: false, paused: false, id: 0, last: 0 };
+    const t = { left: 0, running: false, paused: false, guiding: false, id: 0, last: 0 };
     function draw() {
       fillEl.style.width = `${Math.max(0, t.left / GAME_SECONDS) * 100}%`;
       fillEl.parentElement.classList.toggle('low', t.left <= 15);
@@ -50,6 +50,8 @@
     function tick() {
       if (!t.running || t.paused) return;
       const now = performance.now();
+      // Trong lúc nghe cách chơi, bé vẫn có thể bắt đầu thao tác.
+      if (t.guiding) { t.last = now; return; }
       t.left -= Math.min(1, (now - t.last) / 1000);
       t.last = now;
       draw();

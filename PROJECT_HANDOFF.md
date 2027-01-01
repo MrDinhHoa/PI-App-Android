@@ -170,3 +170,8 @@ Chrome ngoại tuyến đã kiểm tra 40 chữ và phụ âm ghép, 18 vần, 1
 - Thay Sóc Sấm bằng Robot tìm kho báu. Đặt Robot cạnh Đua xe ở đầu danh sách. Giữ kỷ lục cũ trên máy, trò mới có kỷ lục riêng. Nút loa gợi ý bước đầu nếu chưa vẽ, đọc chuỗi hướng nếu đã có đường đi.
 - Đua xe có ba đối thủ, sáu khung cảnh và sáu đường vòng. Thay ba lựa chọn bằng cần số, nút Ga và tùy chọn viết tay. Sút bóng nhận thao tác vuốt và Tiệm kem nhận kéo thả.
 - Đã thử ngoại tuyến trên Chrome qua năm màn Robot, hai chìa khóa, ba vòng đua đầu, mất và lấy lại tiêu điểm, viết hai chữ số, kéo cần, kéo kem, sút bóng, kết thúc và lưu kỷ lục. Xem thử cả sáu cảnh đua. Các bài kiểm tra tabs35, chapter25, phonics37 cũng đạt. Chưa thử trên thiết bị Android thật của Pi. Dùng giọng có sẵn và hiệu ứng của app, không phát sinh chi phí tạo giọng.
+
+## v41 — Cô chỉ cách chơi
+
+- Bổ sung lời hướng dẫn tự động, nút Cách chơi và chỉ dẫn trực quan cho Robot tìm kho báu, Đua xe tính nhanh, Siêu sao sút bóng và Tiệm kem cầu vồng. Giữ nguyên âm thanh bài học cũ. Mở app có mạng để cập nhật gói ngoại tuyến trước lần chơi đầu tiên.
+- Đã thử trên Chrome khi tắt mạng và tắt giọng đọc hệ thống, kiểm tra tải và giải mã 22 bản thu, nghe lại, thời gian chơi, thao tác sớm, chuyển tab và hoàn thành năm màn Robot. Đã thử các trò toán, chương học, phát âm và điều hướng. Chưa thử trực tiếp trên máy Android của bé.

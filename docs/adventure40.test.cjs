@@ -68,6 +68,7 @@ for(let i=0;i<5;i++){
  assert.ok(plan&&plan.moves.length<=await p.locator('.rb-steps span').count());
  console.log('robot',i+1,plan.moves.length);
  const cells=p.locator('.rb-cell');
+ if(i===4)await p.waitForFunction(()=>document.querySelectorAll('.rb-cell.key.coach-target').length===2);
  const arrow=dir=>p.locator('.rb-arrows button[data-dir="'+dir+'"]');
  if(i===0){
     await click('.rb-help');
@@ -79,6 +80,7 @@ for(let i=0;i<5;i++){
     await arrow(plan.moves[0]).click();
     await click('.rb-run');
     await p.waitForFunction(()=>!document.querySelector('.rb-map.running'));
+    await p.waitForSelector('.rb-cell.key.coach-target,.rb-cell.chest.coach-target');
     assert.equal(await score('.rb-play'),0);
     await click('.rb-reset');
  }
@@ -90,6 +92,7 @@ for(let i=0;i<5;i++){
     await p.mouse.up();
  }
  assert.equal(await p.locator('.rb-steps span:not(:empty)').count(),plan.moves.length);
+ await p.waitForSelector('.rb-run.coach-target');
  await click('.rb-help');await p.waitForTimeout(170);
  if(i===0||i===4)await shot('path'+i);
  await click('.rb-run');

@@ -1,5 +1,5 @@
 // Đường đua nhìn từ trên cao. Vẽ nền một lần, chỉ di chuyển xe khi đua.
-window.createRally = (stage, audio, onSubmit, available) => {
+window.createRally = (stage, audio, onSubmit, available, explain, stopGuide) => {
   const places=[
     ['Thung lũng xanh','#8ed961','#5eb751','#46bad1',['deciduous-tree','sunflower','camping','cow','house','tractor']],
     ['Vịnh cá heo','#ffdc89','#f3bc64','#36d5e3',['palm-tree','beach-with-umbrella','crab','spiral-shell','bucket','turtle']],
@@ -67,9 +67,11 @@ window.createRally = (stage, audio, onSubmit, available) => {
     change.textContent=written?'Kéo số':'✎ Viết';
     resetInput();
     audio.playPop();
+    explain();
   };
   gauge.oninput=()=>{
     if(!available())return;
+    stopGuide();
     moved=true;
     gauge.style.setProperty('--level',((gauge.valueAsNumber-10)*5)+'%');
     find('.mx-blank').textContent=gauge.value;
@@ -81,6 +83,7 @@ window.createRally = (stage, audio, onSubmit, available) => {
     if(written?digits.includes(null):!moved){
       hint(written?'Viết rõ hai chữ số nhé!':'Kéo cần số đến kết quả nhé!');
       audio.playBoing();
+      explain();
       return;
     }
     const answer=written?Number(digits.join('')):gauge.valueAsNumber;

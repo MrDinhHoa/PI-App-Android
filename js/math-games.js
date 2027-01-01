@@ -108,9 +108,40 @@
   let game, score, question, locked, pending, delay, chosen;
   let rally;
   const available=()=>timer.active() && !locked;
+  const coach=window.createGameCoach(view,timer,explain,guiding=>{
+    if(guiding)rally?.pause();
+    else if(timer.active())rally?.resume();
+  });
+  const chooseScoops=()=>[question.pair.length===2?
+    'Con kéo hai viên kem lên chiếc bánh ốc quế.':
+    'Con kéo ba viên kem lên chiếc bánh ốc quế nhé!','.mx-counter .mx-choices,.mx-wafer'];
+  function explain(){
+    if(!available())return;
+    let steps;
+    if(rally){
+      steps=[
+        ['Xe màu đỏ là xe của con.','.rx-car.mx-red'],
+        find('.rx-paper').hidden?
+          ['Con tính nhẩm, rồi kéo nút đỏ đến số con vừa tính.','.rx-shift input']:
+          ['Con viết mỗi ô một chữ số nhé!','.rx-paper canvas'],
+        ['Bấm nút ga màu xanh để xe chạy nhé!','.rx-go']
+      ];
+    }else if(game.id==='goal'){
+      steps=[
+        ['Con tính xem dấu hỏi là số mấy nhé!','.mx-formula'],
+        ['Đặt ngón tay lên quả bóng.','.mx-ball'],
+        ['Vuốt bóng vào ô có kết quả đúng nhé!','.mx-net .mx-choice']
+      ];
+    }else{
+      steps=[chooseScoops(),['Cộng các số trên kem lại cho bằng số bạn muốn nhé!','.mx-formula']];
+      if(chosen.length)steps.push(['Bấm mũi tên cong để bỏ viên kem vừa lấy.','.mx-undo']);
+    }
+    coach.play(steps,{guide:true,done:say});
+  }
   const speak=parts=>audio.speakSequence(parts.map(String),{preferRecorded:true,vietnameseOnly:true,gap:90});
   function say(){
     if(!available())return;
+    coach.stop();
     const words={'+':'cộng','−':'trừ','?':'số mấy','=':'bằng'};
     const parts=question.terms.map(n=>words[n]||n);
     if(parts.at(-1)==='số mấy')parts.splice(-2,2,'bằng mấy');
@@ -130,6 +161,7 @@
     if(!timer.running)return;
     cancelDrag();
     timer.stop();
+    coach.stop();
     rally?.destroy();
     rally=null;
     clearTimeout(delay);
@@ -162,7 +194,7 @@
     MG.showView('mathGames');
     timer.start();
     stage.className='mx-stage mx-'+game.id;
-    if(game.id==='rally')rally=createRally(stage,audio,answer,available);
+    if(game.id==='rally')rally=createRally(stage,audio,answer,available,explain,coach.stop);
     else stage.innerHTML=game.id==='goal'?goalScene():shopScene();
     next();
   }
@@ -172,7 +204,7 @@
     chosen=[];
     stage.classList.remove('mx-right','mx-wrong','mx-moving','mx-finish');
     find('.mx-formula').innerHTML=slots();
-    if(rally){rally.reset(score);say();return}
+    if(rally){rally.reset(score);if(!score)explain();else say();return}
     const choices=find('.mx-choices');
     choices.replaceChildren();
     if(game.id==='goal'){
@@ -194,7 +226,9 @@
       }else button.onclick=()=>answer(value,button,i);
       choices.append(button);
     });
-    say();
+    if(!score)explain();
+    else if(game.id==='gelato'&&score===8)coach.play([chooseScoops()],{guide:true,done:say});
+    else say();
   }
   function hint(text){find('.mx-hint').textContent=text}
   // Bé có thể vuốt bóng, kéo kem hoặc chạm nhanh như trước.
@@ -211,6 +245,7 @@
   },true);
   stage.onpointerdown=e=>{
     ignoreClick=false;
+    if(available()&&e.target.closest('button,input,canvas,.mx-ball'))coach.stop();
     const item=e.target.closest('.mx-ball, .mx-counter button:enabled');
     if(!available()||!e.isPrimary||!item||drag)return;
     const copy=item.cloneNode(true);
@@ -253,7 +288,7 @@
       const cone=find('.mx-cone').getBoundingClientRect();
       const distance=Math.abs(e.clientX-(cone.left+cone.width/2));
       if(e.clientY<cone.bottom+12&&distance<cone.width*.85)addScoop(Number(item.textContent),item);
-      else hint('Kéo viên kem lên ốc quế');
+      else {hint('Kéo viên kem lên ốc quế');coach.play([chooseScoops()])}
     }
   };
   function miss(button,reset){
@@ -298,6 +333,7 @@
   }
   function answer(value,button,index){
     if(!available())return;
+    coach.stop();
     const ok=value===question.answer;
     if(game.id==='goal'){
       motionSound(false);
@@ -353,6 +389,7 @@
   }
   function undo(){
     if(!available() || !chosen.length)return;
+    coach.stop();
     audio.playPop();
     chosen.pop().disabled=false;
     view.querySelectorAll('.mx-blank')[chosen.length].textContent='?';
@@ -361,6 +398,7 @@
   }
   function addScoop(n,button){
     if(!available() || button.disabled)return;
+    coach.stop();
     audio.playPop();
     button.disabled=true;
     view.querySelectorAll('.mx-blank')[chosen.length].textContent=n;
@@ -401,7 +439,7 @@
     cards.append(card);
     MG.register({
       card, start:()=>start(entry), isRunning:()=>game===entry&&timer.running,
-      pause(){cancelDrag();timer.pause();rally?.pause()}, resume, stop:()=>finish()
+      pause(){timer.pause();coach.stop();cancelDrag();rally?.pause()}, resume, stop:()=>finish()
     });
   }
   lobby.querySelector('.mg-cards').prepend(cards);

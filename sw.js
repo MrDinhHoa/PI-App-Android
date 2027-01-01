@@ -1,4 +1,4 @@
-const CACHE_NAME = 'behocvui-v40';
+const CACHE_NAME = 'behocvui-v41';
 
 const CORE_ASSETS = [
   './icons/islands.png',
@@ -29,6 +29,7 @@ const CORE_ASSETS = [
   './icons/pi26/red-apple.png',
   './icons/pi26/ringed-planet.png',
   './icons/pi26/robot.png',
+  './icons/pi26/woman.png',
   './icons/pi26/rocket.png',
   './icons/pi26/shopping-cart.png',
   './icons/pi26/spider-web.png',
@@ -54,6 +55,7 @@ const CORE_ASSETS = [
   './js/minigame.js',
   './js/minigame-more.js',
   './js/minigame-extra.js',
+  './js/game-coach.js',
   './js/math-games.js',
   './js/rally.js',
   './js/robot.js',
@@ -262,7 +264,6 @@ self.addEventListener('install', (event) => {
       "water-buffalo.png",
       "water-wave.png",
       "watermelon.png",
-      "woman.png",
       "wood.png",
       "world-map.png",
       "wrapped-gift.png",
@@ -411,7 +412,7 @@ self.addEventListener('install', (event) => {
     ]);
     const files = Object.entries(await voiceIndex.json());
     const voicePath = id => './audio/voice/' + id + '.mp3';
-    const isRequired = ([text,id]) => !text.includes(' ') || id.startsWith('pi36_') || id.startsWith('pi37_') || id.startsWith('pi38_') || required.has(text);
+    const isRequired = ([text,id]) => !text.includes(' ') || /^pi(36|37|38|41)_/.test(id) || required.has(text);
     const speech = phonemes.concat(files.filter(isRequired).map(([,id]) => voicePath(id)));
     // Không thay bản cũ khi gói phát âm còn thiếu. Mỗi lần thử lại chỉ tải các tệp lỗi.
     for (let i=0; i<speech.length; i+=12) {
